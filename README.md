@@ -6,7 +6,7 @@
 
 Feishu Shell Bridge 是一个独立的 Go 程序。它不接入大语言模型，也不猜测你想做什么，而是直接将授权消息交给本机 Shell，并将终端输出送回飞书。
 
-[下载安装](https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases) · [中文安装指南](INSTALL.zh-CN.md) · [English installation guide](INSTALL.en.md) · [平台支持情况](docs/platform-support.md) · [报告问题](https://github.com/OrekiDawson/Feishu-Shell-Bridge/issues)
+[下载安装](https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases) · [安装与配置](#下载与安装) · [平台支持情况](docs/platform-support.md) · [报告问题](https://github.com/OrekiDawson/Feishu-Shell-Bridge/issues)
 
 [![原生平台测试](https://github.com/OrekiDawson/Feishu-Shell-Bridge/actions/workflows/native-platforms.yml/badge.svg)](https://github.com/OrekiDawson/Feishu-Shell-Bridge/actions/workflows/native-platforms.yml)
 
@@ -88,7 +88,14 @@ flowchart LR
 | 鸿蒙电脑 | HNP / HAP 等原生产物，实验性 |
 | NAS、路由器、BSD 及其他系统 | 对应平台软件包或便携版本，实验性 |
 
-安装包及启动服务的具体步骤见 [中文安装指南](INSTALL.zh-CN.md)。实际支持的架构、测试结果和限制见 [平台支持情况](docs/platform-support.md)。
+选择与你的系统和处理器架构对应的产物：
+
+- Linux：使用对应发行版的包管理器安装原生软件包，或解压便携版本后运行。安装包采用用户级服务，不创建 root 守护进程。
+- Windows：运行 EXE 或 MSI 安装器，或解压便携 ZIP。安装器面向当前用户；使用前请确认已安装 PowerShell 7。
+- macOS：打开 DMG 并运行其中的 PKG 安装器，程序安装至 `/usr/local/bin`。
+- 其他平台：按对应发布说明安装，不混用不同系统的二进制或软件包。
+
+实际支持的架构、测试结果和限制见 [平台支持情况](docs/platform-support.md)。
 
 ### 第一次连接飞书
 
@@ -120,7 +127,16 @@ feishu-shell-bridge
 
 Linux 可使用用户级 systemd 服务，Windows 可使用当前用户的计划任务，macOS 可使用 LaunchAgent。无需为了运行桥接程序而创建 root 守护进程。
 
-后台启动时应保证服务使用正确的配置路径。详细操作以 [安装指南](INSTALL.zh-CN.md) 和对应平台的打包脚本为准。
+Linux 使用 systemd 时，在已安装用户服务且完成配置的前提下执行：
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now feishu-shell-bridge
+```
+
+没有 systemd 时，可以直接运行程序。Windows 和 macOS 的后台启动方式以对应安装包和发布说明为准。后台服务须使用与安装向导一致的配置路径。
+
+升级或卸载前建议备份配置和凭据；卸载应保留这些用户数据。
 
 ## 安全与隐私
 
