@@ -49,9 +49,11 @@ jobs:
           variant="${GOARM:-${GOMIPS:-${GOMIPS64:-default}}}"
           suffix=""; if [ "$variant" != default ]; then suffix="-$variant"; fi
           ext=""; if [ "$GOOS" = windows ]; then ext=.exe; fi
-          echo "suffix=$suffix" >> "$GITHUB_OUTPUT"
-          echo "binary=feishu-shell-bridge-$GOOS-$GOARCH$suffix$ext" >> "$GITHUB_OUTPUT"
-          echo "artifact=cross-$GOOS-$GOARCH-$variant" >> "$GITHUB_OUTPUT"
+          {
+            echo "suffix=$suffix"
+            echo "binary=feishu-shell-bridge-$GOOS-$GOARCH$suffix$ext"
+            echo "artifact=cross-$GOOS-$GOARCH-$variant"
+          } >> "$GITHUB_OUTPUT"
       - name: Cross compile ${{ matrix.os }}/${{ matrix.arch }}
         shell: bash
         env:
