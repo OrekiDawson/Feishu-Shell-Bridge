@@ -54,9 +54,13 @@ jobs:
           pkg="work/Feishu-Shell-Bridge-${version}-${{ matrix.arch }}.pkg"
           dmg="dist/Feishu-Shell-Bridge-${version}-${{ matrix.arch }}.dmg"
           pkgutil --check-signature "$pkg" || true
-          hdiutil attach "$dmg" -nobrowse
-          test -f "/Volumes/Feishu Shell Bridge ${version}/Feishu-Shell-Bridge-${version}-${{ matrix.arch }}.pkg"
-          hdiutil detach "/Volumes/Feishu Shell Bridge ${version}"
+          attach_output="$(hdiutil attach "$dmg" -nobrowse)"
+          mount_point="$(printf '%s\n' "$attach_output" | sed -n 's#^.*\t\(/Volumes/.*\)$#\1#p' | head -1)"
+          test -n "$mount_point"
+          trap 'hdiutil detach "$mount_point"' EXIT
+          test -f "$mount_point/Feishu-Shell-Bridge-${version}-${{ matrix.arch }}.pkg"
+          hdiutil detach "$mount_point"
+          trap - EXIT
       - uses: actions/upload-artifact@v4
         with: {name: macos-package-${{ matrix.arch }}, path: "dist/*.dmg"}
 
@@ -79,7 +83,7 @@ jobs:
           dotnet tool install --global wix
       - name: Build Windows installers
         shell: pwsh
-        run: .\packaging\windows\build-packages.ps1 -Version 0.1.0 -Arch ${{ matrix.arch }}
+        run: .\packaging\windows\build-packages.ps1 -Arch ${{ matrix.arch }}
       - name: Verify portable package
         shell: pwsh
         run: |
