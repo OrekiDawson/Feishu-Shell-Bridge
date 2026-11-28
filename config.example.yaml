@@ -1,0 +1,9 @@
+app_id: "cli_xxx"
+app_secret: ""
+allowed_open_ids:
+  - "ou_xxx"
+shell: "" # empty = $SHELL, Windows prefers pwsh
+working_dir: ""
+output_batch_ms: 120
+max_message_bytes: 2800
+dedupe_ttl: 10m
