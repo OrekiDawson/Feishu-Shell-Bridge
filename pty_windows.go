@@ -34,6 +34,14 @@ func StartPTY(c Config) (PTY, error) {
 	if cwd == "" {
 		cwd = "."
 	}
+	var err error
+	// Use one absolute path for both CreateProcess's current directory and
+	// pwsh's -WorkingDirectory. Passing a relative path to both would resolve
+	// it twice when the parent process changes directory for CreateProcess.
+	cwd, err = filepath.Abs(cwd)
+	if err != nil {
+		return PTY{}, fmt.Errorf("resolve working directory: %w", err)
+	}
 	terminal, err := gopty.New()
 	if err != nil {
 		return PTY{}, fmt.Errorf("create ConPTY: %w", err)
