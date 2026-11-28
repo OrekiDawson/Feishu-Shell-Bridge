@@ -28,7 +28,7 @@ func TestRegistrationDeviceCodeStateMachine(t *testing.T) {
 			_ = json.NewEncoder(w).Encode(map[string]any{"error": "authorization_pending"})
 			return
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"client_id": "cli_test", "client_secret": "secret-not-logged", "user_info": map[string]any{"open_id": "ou_owner", "tenant_brand": "feishu"}})
+		_ = json.NewEncoder(w).Encode(map[string]any{"client_id": "cli_test", "client_secret": "TEST_ONLY_PLACEHOLDER", "user_info": map[string]any{"open_id": "ou_owner", "tenant_brand": "feishu"}})
 	}))
 	defer server.Close()
 	old := registrationBaseURL
@@ -45,7 +45,7 @@ func TestRegistrationDeviceCodeStateMachine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.AppID != "cli_test" || got.OwnerOpenID != "ou_owner" || got.AppSecret != "secret-not-logged" {
+	if got.AppID != "cli_test" || got.OwnerOpenID != "ou_owner" || got.AppSecret != "TEST_ONLY_PLACEHOLDER" {
 		t.Fatalf("bad result: %#v", got)
 	}
 }
