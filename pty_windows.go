@@ -6,17 +6,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	conpty "github.com/qsocket/conpty-go"
+	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"time"
+
+	gopty "github.com/aymanbagabas/go-pty"
 )
 
 type PTY struct {
-	pty        *conpty.ConPty
+	terminal   gopty.Pty
+	cmd        *gopty.Cmd
 	stream     *ptyStream
-	pid        int
 	shell, cwd string
 }
 
@@ -25,69 +26,44 @@ func StartPTY(c Config) (PTY, error) {
 	if shell == "" {
 		var err error
 		shell, err = exec.LookPath("pwsh")
-		if err != nil {
-			return PTY{}, errors.New("PowerShell 7 (pwsh) is required on Windows; set shell explicitly to override")
-		}
+		if err != nil { return PTY{}, errors.New("PowerShell 7 (pwsh) is required on Windows; set shell explicitly to override") }
 	}
 	cwd := c.WorkingDir
-	if cwd == "" {
-		cwd = "."
+	if cwd == "" { cwd = "." }
+	terminal, err := gopty.New()
+	if err != nil { return PTY{}, fmt.Errorf("create ConPTY: %w", err) }
+	args := []string{shell}
+	base := strings.ToLower(strings.TrimSuffix(shell, ".exe"))
+	if strings.HasSuffix(base, "pwsh") || strings.HasSuffix(base, "powershell") {
+		args = append(args, "-NoLogo", "-NoProfile", "-WorkingDirectory", cwd)
 	}
-	commandLine := quoteWindows(shell)
-	base := strings.ToLower(filepath.Base(shell))
-	if base == "pwsh.exe" || base == "powershell.exe" {
-		// Explicitly select PowerShell's stdin command stream so each CRLF
-		// written to the ConPTY is consumed as a command line.
-		commandLine = fmt.Sprintf(`%s -NoLogo -NoProfile -WorkingDirectory %s -Command -`, commandLine, quoteWindows(cwd))
+	cmd := terminal.Command(shell, args[1:]...)
+	cmd.Dir = cwd
+	cmd.Env = os.Environ()
+	if err := cmd.Start(); err != nil {
+		_ = terminal.Close()
+		return PTY{}, fmt.Errorf("start ConPTY shell: %w", err)
 	}
-	p, err := conpty.Start(commandLine, conpty.ConPtyDimensions(120, 40))
-	if err != nil {
-		return PTY{}, err
-	}
-	stream := newPTYStream(p.Read)
+	stream := newPTYStream(terminal.Read)
 	readyCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := stream.waitReady(readyCtx); err != nil {
-		stream.close()
-		_ = p.Close()
+		stream.close(); _ = terminal.Close()
 		return PTY{}, fmt.Errorf("ConPTY did not produce initial output: %w", err)
 	}
-	return PTY{pty: p, stream: stream, pid: p.PID(), shell: shell, cwd: cwd}, nil
+	return PTY{terminal: terminal, cmd: cmd, stream: stream, shell: shell, cwd: cwd}, nil
 }
-func quoteWindows(s string) string { return `"` + strings.ReplaceAll(s, `"`, `\"`) + `"` }
-func (p PTY) Close() {
-	if p.stream != nil {
-		p.stream.close()
-	}
-	if p.pty != nil {
-		_ = p.pty.Close()
-	}
-}
-func (p PTY) PID() int      { return p.pid }
+
+func (p PTY) Close() { if p.stream != nil { p.stream.close() }; if p.terminal != nil { _ = p.terminal.Close() } }
+func (p PTY) PID() int { if p.cmd == nil || p.cmd.Process == nil { return 0 }; return p.cmd.Process.Pid }
 func (p PTY) Shell() string { return p.shell }
-func (p PTY) CWD() string   { return p.cwd }
-func (p PTY) Interrupt() error {
-	if p.pty == nil {
-		return nil
-	}
-	_, e := p.pty.Write([]byte{3})
-	return e
-}
-func (p PTY) EOF() error {
-	if p.pty == nil {
-		return nil
-	}
-	_, e := p.pty.Write([]byte{4})
-	return e
-}
+func (p PTY) CWD() string { return p.cwd }
+func (p PTY) Interrupt() error { if p.terminal == nil { return nil }; _, err := p.terminal.Write([]byte{3}); return err }
+func (p PTY) EOF() error { if p.terminal == nil { return nil }; _, err := p.terminal.Write([]byte{4}); return err }
 func (p PTY) Write(ctx context.Context, input string, send func(string) error, batch, max int) error {
-	if p.pty == nil || p.stream == nil {
-		return errors.New("ConPTY is not running")
-	}
+	if p.terminal == nil || p.stream == nil { return errors.New("ConPTY is not running") }
 	p.stream.setMax(max)
-	// ConPTY exposes Windows console input semantics; LF alone is not an
-	// Enter key for PowerShell's cooked input mode.
 	input = strings.ReplaceAll(input, "\r\n", "\n")
 	input = strings.ReplaceAll(input, "\n", "\r\n")
-	return p.stream.write(ctx, p.pty.Write, input, send, durationMS(batch))
+	return p.stream.write(ctx, p.terminal.Write, input, send, durationMS(batch))
 }
