@@ -24,14 +24,18 @@ jobs:
           if [ "${{ matrix.arch }}" = amd64 ]; then url=https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage; else url=https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-aarch64.AppImage; fi
           curl -L "$url" -o appimagetool && chmod +x appimagetool && sudo mv appimagetool /usr/local/bin/appimagetool
       - name: Build Linux packages
-        env: {GOARCH: ${{ matrix.arch }}, PATH: /home/runner/go/bin:/usr/local/bin:/usr/bin:/bin }
+        env:
+          GOARCH: ${{ matrix.arch }}
+          PATH: /home/runner/go/bin:/usr/local/bin:/usr/bin:/bin
         run: packaging/linux/build-packages.sh
       - name: AppImage launch test
         if: matrix.arch == 'amd64'
         run: |
           app=$(find dist/packages -name '*.AppImage' | head -1); chmod +x "$app"; timeout 30 "$app" --smoke
       - uses: actions/upload-artifact@v4
-        with: {name: linux-packages-${{ matrix.arch }}, path: dist/packages/}
+        with:
+          name: linux-packages-${{ matrix.arch }}
+          path: dist/packages/
 
   macos:
     strategy:
@@ -46,7 +50,8 @@ jobs:
       - uses: actions/setup-go@v5
         with: {go-version: '1.27.x'}
       - name: Build PKG and DMG (unsigned test artifact)
-        env: {ARCH: ${{ matrix.arch }} }
+        env:
+          ARCH: ${{ matrix.arch }}
         run: packaging/macos/build-package.sh
       - name: Verify package metadata and binary
         run: |
@@ -62,7 +67,9 @@ jobs:
           hdiutil detach "$mount_point"
           trap - EXIT
       - uses: actions/upload-artifact@v4
-        with: {name: macos-package-${{ matrix.arch }}, path: "dist/*.dmg"}
+        with:
+          name: macos-package-${{ matrix.arch }}
+          path: "dist/*.dmg"
 
   windows:
     strategy:
@@ -92,7 +99,9 @@ jobs:
           Expand-Archive "dist\Feishu-Shell-Bridge-$version-windows-${{ matrix.arch }}-portable.zip" verify -Force
           & .\verify\feishu-shell-bridge.exe --smoke
       - uses: actions/upload-artifact@v4
-        with: {name: windows-packages-${{ matrix.arch }}, path: dist/}
+        with:
+          name: windows-packages-${{ matrix.arch }}
+          path: dist/
 
   release:
     needs: [linux, macos, windows]

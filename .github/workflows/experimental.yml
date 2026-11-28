@@ -28,9 +28,13 @@ jobs:
       - uses: actions/setup-go@v5
         with: {go-version: '1.27.x'}
       - name: Build experimental target and status manifest
-        env: {GOOS: ${{ matrix.goos }}, GOARCH: ${{ matrix.goarch }}}
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
         run: packaging/experimental/build.sh
       - name: Upload experimental artifact
         if: always()
         uses: actions/upload-artifact@v4
-        with: {name: experimental-${{ matrix.goos }}-${{ matrix.goarch }}, path: dist/experimental/}
+        with:
+          name: experimental-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/experimental/
