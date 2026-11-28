@@ -64,6 +64,10 @@ func runSmoke() error {
 	if runtime.GOOS == "darwin" && !strings.Contains(p.Shell(), "zsh") {
 		return fmt.Errorf("macOS smoke expected zsh, got %s", p.Shell())
 	}
+	// PowerShell/ConPTY can emit its first prompt asynchronously after the
+	// process is created. Give the interactive shell time to enter read mode so
+	// the first command is not lost during startup.
+	time.Sleep(1 * time.Second)
 	collector := newSmokeCollector()
 	cmd := `echo 'bridge-utf8-中文'`
 	if runtime.GOOS == "windows" {
