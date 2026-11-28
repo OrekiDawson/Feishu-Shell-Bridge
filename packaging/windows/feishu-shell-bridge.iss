@@ -11,6 +11,7 @@ AppVersion={#MyAppVersion}
 DefaultDirName={localappdata}\FeishuShellBridge
 PrivilegesRequired=lowest
 Uninstallable=yes
+SourceDir=..\..
 OutputDir=dist
 OutputBaseFilename=Feishu-Shell-Bridge-Setup
 ArchitecturesInstallIn64BitMode=x64compatible

@@ -24,7 +24,7 @@ $msiBuild = ($buildNumber % 65535) + 1
 if ($Version -match '^(\d+)\.(\d+)\.(\d+)$') {
   $installerVersion = $Version
 } elseif ($Version -match '^(\d+)\.(\d+)\.(\d+)') {
-  $installerVersion = "$($Matches[1]).$($Matches[2]).$msiBuild"
+  $installerVersion = "$($Matches[1]).$($Matches[2]).$($Matches[3])"
 } else {
   $installerVersion = "0.0.$msiBuild"
 }
