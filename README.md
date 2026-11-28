@@ -75,7 +75,7 @@ flowchart LR
 
 ## 下载与安装
 
-请先查看 [GitHub Releases](https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases)。如果尚无适合你的版本，可以参照[开发与贡献指南](contribution.md)从源码构建，或等待对应平台通过验收。
+请先查看 [GitHub Releases](https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases)。如果尚无适合你的版本，可以参照[开发与贡献指南](CONTRIBUTION.md)从源码构建，或等待对应平台通过验收。
 
 以下是主要平台的**目标分发方式**，不表示所有安装包已经发布。
 
@@ -148,7 +148,7 @@ Linux 可使用用户级 systemd 服务，Windows 可使用当前用户的计划
 
 遇到问题或想分享设备兼容性？欢迎在 [Issues](https://github.com/OrekiDawson/Feishu-Shell-Bridge/issues) 留言。
 
-源码构建、测试、平台移植及提交贡献的详细说明见 [开发与贡献指南](contribution.md)。
+源码构建、测试、平台移植及提交贡献的详细说明见 [开发与贡献指南](CONTRIBUTION.md)。
 
 ---
 
