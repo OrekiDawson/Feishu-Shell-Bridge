@@ -79,9 +79,9 @@ func runSmoke() error {
 	if e := collector.waitFor("中文"); e != nil {
 		return e
 	}
-	long := `printf "%s-%s\n" long start; sleep 30`
+	long := `PS1="BRIDGE_"'READY>'; printf "%s-%s\n" long start; sleep 30`
 	if runtime.GOOS == "windows" {
-		long = `Write-Output ('long-' + 'start'); Start-Sleep -Seconds 30`
+		long = `function prompt { 'BRIDGE_' + 'READY>' }; Write-Output ('long-' + 'start'); Start-Sleep -Seconds 30`
 	}
 	if e := p.Write(context.Background(), long+"\n", collector.send, 100, 8192); e != nil {
 		return e
@@ -92,15 +92,8 @@ func runSmoke() error {
 	if e := p.Interrupt(); e != nil {
 		return e
 	}
-	probe := `printf "%s-%s\n" interrupt ok`
-	if runtime.GOOS == "windows" {
-		probe = `Write-Output ('interrupt-' + 'ok')`
-	}
-	if e := smokeCommand(p, collector, probe); e != nil {
-		return fmt.Errorf("Ctrl+C probe write failed: %w", e)
-	}
-	if e := collector.waitForWithin("interrupt-ok", 2*time.Second); e != nil {
-		return fmt.Errorf("Ctrl+C acknowledgement missing: %w", e)
+	if e := collector.waitForWithin("BRIDGE_READY>", 2*time.Second); e != nil {
+		return fmt.Errorf("Ctrl+C prompt acknowledgement missing: %w", e)
 	}
 	// A shell may terminate with the interrupted foreground process on some
 	// POSIX job-control implementations. After the explicit acknowledgement,
