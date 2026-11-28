@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>feishu-shell-bridge</id>
+    <version>0.1.0</version>
+    <title>Feishu Shell Bridge</title>
+    <authors>OrekiDawson</authors>
+    <description>Private Feishu WebSocket bridge to a local Windows shell.</description>
+    <license type="expression">MIT</license>
+    <projectUrl>https://github.com/OrekiDawson/Feishu-Shell-Bridge</projectUrl>
+  </metadata>
+</package>

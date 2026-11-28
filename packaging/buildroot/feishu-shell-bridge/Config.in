@@ -1,0 +1,5 @@
+config BR2_PACKAGE_FEISHU_SHELL_BRIDGE
+	bool "feishu-shell-bridge"
+	help
+	  Private Feishu WebSocket bridge to a Buildroot target shell.
+	  Requires a target with process execution, networking and a usable PTY.

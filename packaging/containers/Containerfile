@@ -1,0 +1,4 @@
+FROM gcr.io/distroless/base-debian12:nonroot
+COPY feishu-shell-bridge /usr/bin/feishu-shell-bridge
+USER nonroot:nonroot
+ENTRYPOINT ["/usr/bin/feishu-shell-bridge"]

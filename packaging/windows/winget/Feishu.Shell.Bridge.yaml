@@ -1,0 +1,16 @@
+PackageIdentifier: OrekiDawson.Feishu.Shell.Bridge
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: OrekiDawson
+PackageName: Feishu Shell Bridge
+License: MIT
+ShortDescription: Private Feishu WebSocket bridge to a local shell
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v0.1.0/feishu-shell-bridge-windows-amd64.exe
+  InstallerSha256: REPLACE_WITH_RELEASE_SHA256
+- Architecture: arm64
+  InstallerUrl: https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v0.1.0/feishu-shell-bridge-windows-arm64.exe
+  InstallerSha256: REPLACE_WITH_RELEASE_SHA256
+ManifestType: singleton
+ManifestVersion: 1.6.0
