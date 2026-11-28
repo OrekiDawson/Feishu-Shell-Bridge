@@ -2,6 +2,12 @@
 #ifndef MyAppVersion
 #define MyAppVersion GetEnv("FSB_VERSION")
 #endif
+#ifndef MyAppArch
+#define MyAppArch GetEnv("FSB_ARCH")
+#if MyAppArch == ""
+#error FSB_ARCH is not set; pass amd64 or arm64 explicitly
+#endif
+#endif
 #define MyAppPublisher "Feishu Shell Bridge contributors"
 #define MyAppExeName "feishu-shell-bridge.exe"
 [Setup]
@@ -13,7 +19,7 @@ PrivilegesRequired=lowest
 Uninstallable=yes
 SourceDir=..\..
 OutputDir=dist
-OutputBaseFilename=Feishu-Shell-Bridge-Setup
+OutputBaseFilename=Feishu-Shell-Bridge-Setup-{#MyAppArch}
 ArchitecturesInstallIn64BitMode=x64compatible
 [Files]
 Source: "dist\feishu-shell-bridge.exe"; DestDir: "{app}"; Flags: ignoreversion

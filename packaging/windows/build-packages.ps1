@@ -35,9 +35,10 @@ Compress-Archive -Path dist/feishu-shell-bridge.exe,config.example.yaml -Destina
 $iscc = Get-Command iscc -ErrorAction SilentlyContinue
 if (-not $iscc) { throw 'Inno Setup compiler (iscc) is required to build the Windows EXE installer.' }
 $env:FSB_VERSION = $Version
+$env:FSB_ARCH = $ext
 iscc packaging/windows/feishu-shell-bridge.iss
 if ($LASTEXITCODE -ne 0) { throw "iscc failed with exit code $LASTEXITCODE" }
-$setupPath = Join-Path (Get-Location) 'dist/Feishu-Shell-Bridge-Setup.exe'
+$setupPath = Join-Path (Get-Location) "dist/Feishu-Shell-Bridge-Setup-$ext.exe"
 if (-not (Test-Path -LiteralPath $setupPath -PathType Leaf)) { throw "Inno Setup did not produce $setupPath" }
 
 $wix = Get-Command wix -ErrorAction SilentlyContinue
