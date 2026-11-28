@@ -23,8 +23,10 @@ jobs:
         shell: pwsh
         run: |
           go build -trimpath -o feishu-shell-bridge.exe .
-          .\feishu-shell-bridge.exe --smoke 2>&1 | Tee-Object smoke-windows-x64.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & .\feishu-shell-bridge.exe --smoke *> smoke-windows-x64.log
+          $rc = $LASTEXITCODE
+          Get-Content smoke-windows-x64.log
+          if ($rc -ne 0) { exit $rc }
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: native-windows-x64, path: "feishu-shell-bridge.exe\nsmoke-windows-x64.log"}
@@ -46,8 +48,10 @@ jobs:
         shell: pwsh
         run: |
           go build -trimpath -o feishu-shell-bridge.exe .
-          .\feishu-shell-bridge.exe --smoke 2>&1 | Tee-Object smoke-windows-arm64.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & .\feishu-shell-bridge.exe --smoke *> smoke-windows-arm64.log
+          $rc = $LASTEXITCODE
+          Get-Content smoke-windows-arm64.log
+          if ($rc -ne 0) { exit $rc }
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: native-windows-arm64, path: "feishu-shell-bridge.exe\nsmoke-windows-arm64.log"}
