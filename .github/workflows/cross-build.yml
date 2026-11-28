@@ -67,4 +67,6 @@ jobs:
           go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o "dist/${{ steps.meta.outputs.binary }}" .
           sha256sum "dist/${{ steps.meta.outputs.binary }}" >> dist/SHA256SUMS
       - uses: actions/upload-artifact@v4
-        with: {name: ${{ steps.meta.outputs.artifact }}, path: dist/}
+        with:
+          name: ${{ steps.meta.outputs.artifact }}
+          path: dist/
