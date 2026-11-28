@@ -116,5 +116,5 @@ jobs:
         with:
           files: release-artifacts/**
           generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, '-experimental.') }}
-          make_latest: ${{ !contains(github.ref_name, '-experimental.') }}
+          prerelease: ${{ startsWith(github.ref_name, 'v') && contains(github.ref_name, '-') }}
+          make_latest: ${{ startsWith(github.ref_name, 'v') && contains(github.ref_name, '-') && 'false' || 'legacy' }}
