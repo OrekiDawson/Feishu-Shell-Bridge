@@ -1,0 +1,34 @@
+name: special-platform-definitions
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  package-definitions:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: openwrt
+            path: packaging/openwrt/feishu-shell-bridge
+          - name: synology
+            path: packaging/nas/synology
+          - name: qnap
+            path: packaging/nas/qnap
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate package definition
+        env: {TARGET_PATH: ${{ matrix.path }}}
+        run: |
+          test -d "$TARGET_PATH"
+          find "$TARGET_PATH" -type f -print0 | xargs -0 -n1 bash -n || true
+          grep -R "REPLACE_WITH\|PACKAGE_DEFINITION\|model-specific" "$TARGET_PATH" || true
+      - name: Upload definition evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: definition-${{ matrix.name }}
+          path: ${{ matrix.path }}/

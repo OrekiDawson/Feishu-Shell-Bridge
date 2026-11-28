@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+mkdir -p "${SYNOPKG_PKGDEST}/bin" "${SYNOPKG_PKGDEST}/etc"
+install -m 755 feishu-shell-bridge "${SYNOPKG_PKGDEST}/bin/feishu-shell-bridge"
+install -m 755 scripts/start-stop-status "${SYNOPKG_PKGDEST}/scripts/start-stop-status"

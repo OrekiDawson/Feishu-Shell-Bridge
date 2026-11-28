@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+echo "Build with the Synology Toolkit SDK for the selected DSM/model target"
+echo "No generic SPK is produced without a model-specific SDK."
