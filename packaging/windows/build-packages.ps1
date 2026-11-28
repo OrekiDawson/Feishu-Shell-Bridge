@@ -1,7 +1,14 @@
 param([string]$Version = '', [string]$Arch = 'amd64')
 $ErrorActionPreference = 'Stop'
 if (-not $Version) {
-  $Version = (& git describe --tags --exact-match 2>$null) -replace '^v',''
+  $git = Get-Command git -ErrorAction SilentlyContinue
+  if ($git) {
+    try {
+      $Version = (& $git.Source describe --tags --exact-match 2>$null) -replace '^v',''
+    } catch {
+      $Version = ''
+    }
+  }
   if (-not $Version) {
     $sha = if ($env:GITHUB_SHA) { $env:GITHUB_SHA.Substring(0, [Math]::Min(12, $env:GITHUB_SHA.Length)) } else { 'local' }
     $Version = "0.0.0-dev.$sha"
