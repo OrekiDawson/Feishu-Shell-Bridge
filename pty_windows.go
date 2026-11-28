@@ -41,7 +41,9 @@ func StartPTY(c Config) (PTY, error) {
 	args := []string{shell}
 	base := strings.TrimSuffix(strings.ToLower(filepath.Base(shell)), ".exe")
 	if strings.HasSuffix(base, "pwsh") || strings.HasSuffix(base, "powershell") {
-		args = append(args, "-NoLogo", "-NoProfile", "-WorkingDirectory", cwd)
+		// cmd.Dir supplies the initial directory for both PowerShell 7 and
+		// Windows PowerShell 5.1; -WorkingDirectory is not supported by 5.1.
+		args = append(args, "-NoLogo", "-NoProfile")
 	}
 	cmd := terminal.Command(shell, args[1:]...)
 	cmd.Dir = cwd

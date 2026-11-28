@@ -42,9 +42,8 @@ func (s *Session) Seen(id string) bool {
 func (s *Session) Handle(ctx context.Context, input string, send func(string) error) error {
 	if strings.TrimSpace(input) == "/stop" {
 		s.mu.Lock()
-		p := s.pty
-		s.mu.Unlock()
-		return p.Interrupt()
+		defer s.mu.Unlock()
+		return s.pty.Interrupt()
 	}
 	s.commandMu.Lock()
 	defer s.commandMu.Unlock()
