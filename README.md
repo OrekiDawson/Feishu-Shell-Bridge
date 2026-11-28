@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/logo.png" alt="Feishu Shell Bridge" width="360">
+</p>
+
 # Feishu Shell Bridge
 
 **把电脑的终端，装进飞书聊天窗口。**
