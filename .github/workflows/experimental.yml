@@ -1,7 +1,7 @@
 name: experimental-targets
 
 on:
-  workflow_dispatch:
+  workflow_dispatch: {}
   push:
     tags: ['v*']
 
@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-go@v5
         with: {go-version: '1.27.x'}
       - name: Build experimental target and status manifest
-        env: {GOOS: ${{ matrix.goos }}, GOARCH: ${{ matrix.goarch }}, VERSION: '0.1.0'}
+        env: {GOOS: ${{ matrix.goos }}, GOARCH: ${{ matrix.goarch }}}
         run: packaging/experimental/build.sh
       - name: Upload experimental artifact
         if: always()

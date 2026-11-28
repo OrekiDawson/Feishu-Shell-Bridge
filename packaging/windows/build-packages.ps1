@@ -1,5 +1,12 @@
-param([string]$Version = '0.1.0', [string]$Arch = 'amd64')
+param([string]$Version = '', [string]$Arch = 'amd64')
 $ErrorActionPreference = 'Stop'
+if (-not $Version) {
+  $Version = (& git describe --tags --exact-match 2>$null) -replace '^v',''
+  if (-not $Version) {
+    $sha = if ($env:GITHUB_SHA) { $env:GITHUB_SHA.Substring(0, [Math]::Min(12, $env:GITHUB_SHA.Length)) } else { 'local' }
+    $Version = "0.0.0-dev.$sha"
+  }
+}
 $ext = if ($Arch -eq 'arm64') { 'arm64' } else { 'amd64' }
 New-Item -ItemType Directory -Force dist, work | Out-Null
 $env:CGO_ENABLED = '0'; $env:GOOS = 'windows'; $env:GOARCH = $ext
