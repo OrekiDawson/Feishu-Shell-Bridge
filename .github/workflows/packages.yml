@@ -60,7 +60,7 @@ jobs:
           dmg="dist/Feishu-Shell-Bridge-${version}-${{ matrix.arch }}.dmg"
           pkgutil --check-signature "$pkg" || true
           attach_output="$(hdiutil attach "$dmg" -nobrowse)"
-          mount_point="$(printf '%s\n' "$attach_output" | sed -n 's#^.*\t\(/Volumes/.*\)$#\1#p' | head -1)"
+          mount_point="$(printf '%s\n' "$attach_output" | sed -n 's#^.*[[:blank:]]\(/Volumes/.*\)$#\1#p' | head -1)"
           test -n "$mount_point"
           trap 'hdiutil detach "$mount_point"' EXIT
           test -f "$mount_point/Feishu-Shell-Bridge-${version}-${{ matrix.arch }}.pkg"

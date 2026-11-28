@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="Feishu Shell Bridge" Manufacturer="Feishu Shell Bridge contributors" Version="0.1.0" UpgradeCode="e9d0df36-7b66-4c7f-9c91-5e8b8d664b7d" Scope="perUser">
+  <Package Name="Feishu Shell Bridge" Manufacturer="Feishu Shell Bridge contributors" Version="$(var.Version)" UpgradeCode="e9d0df36-7b66-4c7f-9c91-5e8b8d664b7d" Scope="perUser">
     <MajorUpgrade DowngradeErrorMessage="A newer version is already installed." />
     <MediaTemplate EmbedCab="yes" />
     <Feature Id="Main" Title="Feishu Shell Bridge" Level="1"><ComponentGroupRef Id="ProductComponents" /></Feature>
