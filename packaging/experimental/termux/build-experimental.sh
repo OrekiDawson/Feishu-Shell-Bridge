@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-: "${VERSION:=0.1.0}"
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"; cd "$ROOT"
+: "${VERSION:=$($ROOT/scripts/version.sh)}"
 OUT="${OUT_DIR:-$ROOT/dist/experimental/termux}"; mkdir -p "$OUT"
 target="${GOOS:-android}/${GOARCH:-arm64}"
 if ! go tool dist list | grep -qx "$target"; then

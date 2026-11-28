@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-: "${GOOS:?GOOS is required}"; : "${GOARCH:?GOARCH is required}"; : "${VERSION:=0.1.0}"
+: "${GOOS:?GOOS is required}"; : "${GOARCH:?GOARCH is required}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$ROOT"; mkdir -p dist/experimental
+: "${VERSION:=$($ROOT/scripts/version.sh)}"
 if ! go tool dist list | grep -qx "${GOOS}/${GOARCH}"; then echo "UNSUPPORTED ${GOOS}/${GOARCH}"; exit 2; fi
 go_version="$(go version)"; commit="$(git rev-parse HEAD 2>/dev/null || echo unknown)"; binary="feishu-shell-bridge-${GOOS}-${GOARCH}-experimental"
 CGO_ENABLED=0 GOOS="$GOOS" GOARCH="$GOARCH" go build -trimpath -ldflags="-s -w -X main.version=v${VERSION}" -o "dist/experimental/$binary" .

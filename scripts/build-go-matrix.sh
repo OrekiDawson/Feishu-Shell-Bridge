@@ -4,6 +4,7 @@ set -u
 : "${GO_BIN:=go}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+VERSION="$($ROOT/scripts/version.sh)"
 "$ROOT/scripts/generate-platform-matrix.sh" >/dev/null
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -31,7 +32,7 @@ jq -c '.include[]' .github/go-matrix.json | while read -r item; do
   [[ -n "$(jq -r '.goarm // empty' <<<"$item")" ]] && envs+=("GOARM=$(jq -r .goarm <<<"$item")")
   [[ -n "$(jq -r '.gomips // empty' <<<"$item")" ]] && envs+=("GOMIPS=$(jq -r .gomips <<<"$item")")
   [[ -n "$(jq -r '.gomips64 // empty' <<<"$item")" ]] && envs+=("GOMIPS64=$(jq -r .gomips64 <<<"$item")")
-  if env "${envs[@]}" "$GO_BIN" build -trimpath -ldflags='-s -w -X main.version=v0.1.0' -o "$bin" . >"$log" 2>&1; then
+  if env "${envs[@]}" "$GO_BIN" build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o "$bin" . >"$log" 2>&1; then
     detail="compiled_cgo0"
     printf '%s\t%s\t%s\t%s\t%s\tPASS\t%s\n' "$goos" "$goarch" "$variant" "$cgo" "$first" "$detail" >> "$OUT"
     printf 'PASS %s/%s%s\n' "$goos" "$goarch" "$suffix"

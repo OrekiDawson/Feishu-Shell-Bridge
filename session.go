@@ -9,10 +9,11 @@ import (
 )
 
 type Session struct {
-	cfg  Config
-	pty  PTY
-	mu   sync.Mutex
-	seen map[string]time.Time
+	cfg       Config
+	pty       PTY
+	mu        sync.Mutex
+	commandMu sync.Mutex
+	seen      map[string]time.Time
 }
 
 func NewSession(c Config) (*Session, error) {
@@ -39,6 +40,8 @@ func (s *Session) Seen(id string) bool {
 	return false
 }
 func (s *Session) Handle(ctx context.Context, input string, send func(string) error) error {
+	s.commandMu.Lock()
+	defer s.commandMu.Unlock()
 	switch strings.TrimSpace(input) {
 	case "/help":
 		return send("/help /new /stop /status /reset /eof\n普通消息直接发送给当前 Shell。")
