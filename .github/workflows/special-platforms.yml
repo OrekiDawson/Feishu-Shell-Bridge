@@ -26,7 +26,11 @@ jobs:
           TARGET_PATH: ${{ matrix.path }}
         run: |
           test -d "$TARGET_PATH"
-          find "$TARGET_PATH" -type f -name '*.sh' -print0 | xargs -0 -r -n1 bash -n
+          while IFS= read -r -d '' file; do
+            if head -n 1 -- "$file" | grep -Eq '^#![[:space:]]*(/usr/bin/env[[:space:]]+|[^[:space:]]*/)?(sh|bash)([[:space:]]|$)'; then
+              bash -n "$file"
+            fi
+          done < <(find "$TARGET_PATH" -type f -print0)
           if grep -R "REPLACE_WITH\|PACKAGE_DEFINITION\|model-specific" "$TARGET_PATH"; then
             echo "definition contains an explicit template/untested marker"
           fi

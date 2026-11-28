@@ -26,8 +26,7 @@ jobs:
       - name: Build Linux packages
         env:
           GOARCH: ${{ matrix.arch }}
-          PATH: /home/runner/go/bin:/usr/local/bin:/usr/bin:/bin
-        run: packaging/linux/build-packages.sh
+        run: PATH="/home/runner/go/bin:/usr/local/bin:$PATH" packaging/linux/build-packages.sh
       - name: AppImage launch test
         if: matrix.arch == 'amd64'
         run: |
