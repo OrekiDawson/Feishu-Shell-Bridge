@@ -5,7 +5,7 @@
 #ifndef MyAppArch
 #define MyAppArch GetEnv("FSB_ARCH")
 #if MyAppArch == ""
-#define MyAppArch "amd64"
+#error FSB_ARCH is not set; pass amd64 or arm64 explicitly
 #endif
 #endif
 #define MyAppPublisher "Feishu Shell Bridge contributors"
