@@ -15,19 +15,20 @@ func durationMS(n int) time.Duration { return time.Duration(n) * time.Millisecon
 type ptyStream struct {
 	chunks     chan []byte
 	activityCh chan struct{}
-	ready      chan struct{}
-	sendQueue  chan outputMessage
 	done       chan struct{}
 
 	handlerMu sync.RWMutex
 	handler   func(string) error
 
-	errMu      sync.Mutex
-	err        error
-	maxMu      sync.RWMutex
-	max        int
-	overflowMu sync.Mutex
-	overflow   []outputMessage
+	errMu sync.Mutex
+	err   error
+	maxMu sync.RWMutex
+	max   int
+
+	queueMu    sync.Mutex
+	queue      []outputMessage
+	queueBytes int
+	queueWake  chan struct{}
 
 	closeOnce sync.Once
 }
@@ -39,15 +40,13 @@ type outputMessage struct {
 }
 
 func newPTYStream(read func([]byte) (int, error)) *ptyStream {
-	s := &ptyStream{chunks: make(chan []byte, 32), activityCh: make(chan struct{}, 1), ready: make(chan struct{}), sendQueue: make(chan outputMessage, 64), done: make(chan struct{})}
-	var readyOnce sync.Once
+	s := &ptyStream{chunks: make(chan []byte, 32), activityCh: make(chan struct{}, 1), done: make(chan struct{}), queueWake: make(chan struct{}, 1)}
 	go func() {
 		defer close(s.chunks)
 		buf := make([]byte, 8192)
 		for {
 			n, err := read(buf)
 			if n > 0 {
-				readyOnce.Do(func() { close(s.ready) })
 				select {
 				case s.activityCh <- struct{}{}:
 				default:
@@ -74,33 +73,29 @@ func newPTYStream(read func([]byte) (int, error)) *ptyStream {
 	return s
 }
 
-func (s *ptyStream) waitReady(ctx context.Context) error {
-	select {
-	case <-s.ready:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
-}
-
 func (s *ptyStream) sendLoop() {
 	for {
-		var msg outputMessage
-		select {
-		case msg = <-s.sendQueue:
-		case <-s.done:
-			return
-		}
-		if err := sendChunks(msg.handler, msg.text, msg.max); err != nil {
-			s.setError(err)
-		}
-		s.overflowMu.Lock()
-		overflow := s.overflow
-		s.overflow = nil
-		s.overflowMu.Unlock()
-		for _, extra := range overflow {
-			if err := sendChunks(extra.handler, extra.text, extra.max); err != nil {
+		s.queueMu.Lock()
+		if len(s.queue) > 0 {
+			msg := s.queue[0]
+			s.queue[0] = outputMessage{}
+			s.queue = s.queue[1:]
+			s.queueBytes -= len(msg.text)
+			s.queueMu.Unlock()
+			if err := sendChunks(msg.handler, msg.text, msg.max); err != nil {
 				s.setError(err)
+			}
+			continue
+		}
+		s.queueMu.Unlock()
+		select {
+		case <-s.queueWake:
+		case <-s.done:
+			s.queueMu.Lock()
+			empty := len(s.queue) == 0
+			s.queueMu.Unlock()
+			if empty {
+				return
 			}
 		}
 	}
@@ -123,22 +118,16 @@ func (s *ptyStream) dispatch() {
 		s.handlerMu.RLock()
 		h := s.handler
 		s.handlerMu.RUnlock()
-		if h != nil {
-			s.maxMu.RLock()
-			max := s.max
-			s.maxMu.RUnlock()
-			if max <= 0 {
-				max = 2800
-			}
-			msg := outputMessage{handler: h, text: text, max: max}
-			select {
-			case s.sendQueue <- msg:
-			default:
-				s.overflowMu.Lock()
-				s.overflow = append(s.overflow, msg)
-				s.overflowMu.Unlock()
-			}
+		if h == nil {
+			return
 		}
+		s.maxMu.RLock()
+		max := s.max
+		s.maxMu.RUnlock()
+		if max <= 0 {
+			max = 2800
+		}
+		s.enqueue(outputMessage{handler: h, text: text, max: max})
 	}
 	for {
 		select {
@@ -171,6 +160,22 @@ func (s *ptyStream) dispatch() {
 	}
 }
 
+func (s *ptyStream) enqueue(msg outputMessage) {
+	const maxQueueBytes = 8 << 20
+	s.queueMu.Lock()
+	if s.queueBytes+len(msg.text) <= maxQueueBytes {
+		s.queue = append(s.queue, msg)
+		s.queueBytes += len(msg.text)
+	} else {
+		s.setError(errors.New("PTY output queue exceeded 8 MiB; output was truncated"))
+	}
+	s.queueMu.Unlock()
+	select {
+	case s.queueWake <- struct{}{}:
+	default:
+	}
+}
+
 func (s *ptyStream) setHandler(h func(string) error) {
 	s.handlerMu.Lock()
 	s.handler = h
@@ -192,8 +197,6 @@ drained:
 	if _, err := write([]byte(input)); err != nil {
 		return err
 	}
-	// Return after a quiet period, while the handler remains installed so that
-	// output from long-running/background jobs continues to be forwarded.
 	timer := time.NewTimer(batch)
 	defer timer.Stop()
 	seenOutput := false

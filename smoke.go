@@ -75,7 +75,6 @@ func runSmoke() error {
 	if e := collector.waitFor("中文"); e != nil {
 		return e
 	}
-	time.Sleep(500 * time.Millisecond)
 	long := `printf 'long-start\n'; sleep 30`
 	if runtime.GOOS == "windows" {
 		long = `Write-Output 'long-start'; Start-Sleep -Seconds 30`
