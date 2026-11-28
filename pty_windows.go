@@ -36,7 +36,15 @@ func StartPTY(c Config) (PTY, error) {
 	commandLine := quoteWindows(shell)
 	base := strings.ToLower(filepath.Base(shell))
 	if base == "pwsh.exe" || base == "powershell.exe" {
-		commandLine = fmt.Sprintf(`%s -NoLogo -NoProfile -NoExit -WorkingDirectory %s`, commandLine, quoteWindows(cwd))
+		// PowerShell can choose its redirected-input mode when it is the direct
+		// ConPTY child. Running it as the foreground command of cmd.exe keeps
+		// the Windows console input path in interactive mode while retaining
+		// PowerShell 7 as the user-facing shell.
+		cmdPath, lookErr := exec.LookPath("cmd.exe")
+		if lookErr != nil {
+			return PTY{}, fmt.Errorf("cmd.exe is required for interactive PowerShell ConPTY: %w", lookErr)
+		}
+		commandLine = fmt.Sprintf(`%s /d /c ""%s" -NoLogo -NoProfile -NoExit -WorkingDirectory %s"`, quoteWindows(cmdPath), shell, quoteWindows(cwd))
 	}
 	p, err := conpty.Start(commandLine, conpty.ConPtyDimensions(120, 40))
 	if err != nil {
