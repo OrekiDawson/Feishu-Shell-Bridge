@@ -67,8 +67,15 @@ func runSmoke() error {
 	// PowerShell/ConPTY can emit its first prompt asynchronously after the
 	// process is created. Give the interactive shell time to enter read mode so
 	// the first command is not lost during startup.
-	time.Sleep(1 * time.Second)
 	collector := newSmokeCollector()
+	time.Sleep(1 * time.Second)
+	// Send a harmless empty line after startup; this both wakes an interactive
+	// PowerShell prompt that was emitted before the first handler was installed
+	// and proves the ConPTY input path is ready before the real assertion.
+	if e := p.Write(context.Background(), "\n", collector.send, 500, 8192); e != nil {
+		return e
+	}
+	time.Sleep(250 * time.Millisecond)
 	cmd := `echo 'bridge-utf8-中文'`
 	if runtime.GOOS == "windows" {
 		cmd = `Write-Output 'bridge-utf8-中文'`
