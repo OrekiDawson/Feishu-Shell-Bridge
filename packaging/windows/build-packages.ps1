@@ -15,9 +15,10 @@ if (-not $Version) {
   }
 }
 $ext = if ($Arch -eq 'arm64') { 'arm64' } else { 'amd64' }
+$installerVersion = if ($Version -match '^\d+\.\d+\.\d+$') { $Version } else { '0.0.0' }
 New-Item -ItemType Directory -Force dist, work | Out-Null
 $env:CGO_ENABLED = '0'; $env:GOOS = 'windows'; $env:GOARCH = $ext
 go build -trimpath -ldflags "-s -w -X main.version=v$Version" -o dist/feishu-shell-bridge.exe .
 Compress-Archive -Path dist/feishu-shell-bridge.exe,config.example.yaml -DestinationPath "dist/Feishu-Shell-Bridge-$Version-windows-$ext-portable.zip" -Force
-if (Get-Command iscc -ErrorAction SilentlyContinue) { iscc packaging/windows/feishu-shell-bridge.iss }
-if (Get-Command wix -ErrorAction SilentlyContinue) { wix build packaging/windows/feishu-shell-bridge.wxs -o "dist/Feishu-Shell-Bridge-$Version-windows-$ext.msi" }
+if (Get-Command iscc -ErrorAction SilentlyContinue) { iscc "/DMyAppVersion=$Version" packaging/windows/feishu-shell-bridge.iss }
+if (Get-Command wix -ErrorAction SilentlyContinue) { wix build packaging/windows/feishu-shell-bridge.wxs -d Version=$installerVersion -o "dist/Feishu-Shell-Bridge-$Version-windows-$ext.msi" }

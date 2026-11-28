@@ -1,5 +1,7 @@
 #define MyAppName "Feishu Shell Bridge"
-#define MyAppVersion "0.1.0"
+#ifndef MyAppVersion
+#define MyAppVersion "0.0.0-dev"
+#endif
 #define MyAppPublisher "Feishu Shell Bridge contributors"
 #define MyAppExeName "feishu-shell-bridge.exe"
 [Setup]
