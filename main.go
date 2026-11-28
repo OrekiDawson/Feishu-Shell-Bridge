@@ -14,7 +14,15 @@ import (
 	"time"
 )
 
+var version = "dev"
+
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "setup" {
+		if err := runSetup(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	path := os.Getenv("FEISHU_SHELL_CONFIG")
 	if path == "" {
 		path = "config.yaml"

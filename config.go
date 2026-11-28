@@ -22,6 +22,8 @@ type Config struct {
 	DedupeTTL         time.Duration `yaml:"dedupe_ttl"`
 }
 
+const defaultDedupeTTL = 10 * time.Minute
+
 func LoadConfig(path string) (Config, error) {
 	var c Config
 	b, e := os.ReadFile(path)
