@@ -58,6 +58,10 @@ func (p PTY) Close() {
 	if p.stream != nil {
 		p.stream.close()
 	}
+	if p.cmd != nil && p.cmd.Process != nil {
+		_ = p.cmd.Process.Kill()
+		_, _ = p.cmd.Process.Wait()
+	}
 	if p.terminal != nil {
 		_ = p.terminal.Close()
 	}

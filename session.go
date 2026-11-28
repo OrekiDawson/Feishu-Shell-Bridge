@@ -40,6 +40,12 @@ func (s *Session) Seen(id string) bool {
 	return false
 }
 func (s *Session) Handle(ctx context.Context, input string, send func(string) error) error {
+	if strings.TrimSpace(input) == "/stop" {
+		s.mu.Lock()
+		p := s.pty
+		s.mu.Unlock()
+		return p.Interrupt()
+	}
 	s.commandMu.Lock()
 	defer s.commandMu.Unlock()
 	switch strings.TrimSpace(input) {
@@ -57,8 +63,6 @@ func (s *Session) Handle(ctx context.Context, input string, send func(string) er
 			return e
 		}
 		return send("terminal session created")
-	case "/stop":
-		return s.pty.Interrupt()
 	case "/status":
 		return send(fmt.Sprintf("pid=%d shell=%s cwd=%s", s.pty.PID(), s.pty.Shell(), s.pty.CWD()))
 	case "/reset":

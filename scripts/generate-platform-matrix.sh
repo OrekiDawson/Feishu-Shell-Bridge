@@ -15,16 +15,14 @@ printf '%s\n' "$dist_json" > .github/go-dist-list.json
 printf '%s\n' "$dist_json" | jq -c '{include: ([.[]
   | select(.CgoSupported == true)
   | select(.GOOS != "ios")
+  # Keep 32-bit and soft-float targets out of the stable CGO-disabled matrix;
+  # their unsupported status is recorded separately in the platform ledger.
   | select(.GOARCH != "386" and .GOARCH != "arm" and .GOARCH != "mips" and .GOARCH != "mipsle")
   | select(.GOOS != "android" or .GOARCH == "arm64")
   | select(.GOOS != "openbsd" or .GOARCH != "riscv64")
   | {goos:.GOOS, goarch:.GOARCH, cgo_supported:.CgoSupported, first_class:.FirstClass}
   | . as $item
-  | if $item.goarch == "arm" then
-      [5, 6, 7] | map($item + {goarm:(tostring)})
-    elif ($item.goarch == "mips" or $item.goarch == "mipsle") then
-      [$item, ($item + {gomips:"softfloat"})]
-    elif ($item.goarch == "mips64" or $item.goarch == "mips64le") then
+  | if ($item.goarch == "mips64" or $item.goarch == "mips64le") then
       [$item, ($item + {gomips64:"softfloat"})]
     else [$item]
     end
