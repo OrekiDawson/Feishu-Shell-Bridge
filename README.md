@@ -75,7 +75,7 @@ flowchart LR
 
 ## 下载与安装
 
-请先查看 [GitHub Releases](https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases)。如果尚无适合你的版本，可以从源码构建，或等待对应平台通过验收。
+请先查看 [GitHub Releases](https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases)。如果尚无适合你的版本，可以参照[开发与贡献指南](contribution.md)从源码构建，或等待对应平台通过验收。
 
 以下是主要平台的**目标分发方式**，不表示所有安装包已经发布。
 
@@ -144,37 +144,11 @@ Linux 可使用用户级 systemd 服务，Windows 可使用当前用户的计划
 
 完整清单见 [平台支持情况](docs/platform-support.md)，实验产物以实际发布标记为准。
 
-## 从源码构建
+## 参与贡献
 
-需要 Go 1.27 或兼容的更新版本，以仓库中的 [go.mod](go.mod) 为准。
+遇到问题或想分享设备兼容性？欢迎在 [Issues](https://github.com/OrekiDawson/Feishu-Shell-Bridge/issues) 留言。
 
-```bash
-git clone https://github.com/OrekiDawson/Feishu-Shell-Bridge.git
-cd Feishu-Shell-Bridge
-go build -trimpath -o feishu-shell-bridge .
-go test ./...
-go vet ./...
-```
-
-Windows 请使用带有 `.exe` 后缀的输出文件名。
-
-本地终端冒烟测试：
-
-```bash
-./feishu-shell-bridge --smoke
-```
-
-自动化测试不代替真实飞书连接验收。Windows、macOS 原生测试及其他平台构建结果可在 [GitHub Actions](https://github.com/OrekiDawson/Feishu-Shell-Bridge/actions) 查看。
-
-自动化部署工具可使用 `setup --agent` 获取 NDJSON 格式的安装进度与授权请求，无需解析交互式终端文本。
-
-## 参与开发
-
-欢迎通过 [Issues](https://github.com/OrekiDawson/Feishu-Shell-Bridge/issues) 报告问题、分享设备兼容性或提出改进建议。反馈时请附上操作系统、架构、程序版本和经过脱敏的日志。
-
-提交代码前，请阅读 [AGENTS.md](AGENTS.md) 中的开发及验收规范。新增平台时尤其要区分交叉编译与真实运行证据。
-
-项目授权条款以仓库正式公布的许可证为准；在许可证确定前，请勿将公开源码视为已授予任意使用或再分发的许可。
+源码构建、测试、平台移植及提交贡献的详细说明见 [开发与贡献指南](contribution.md)。
 
 ---
 
