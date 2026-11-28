@@ -4,6 +4,15 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch: {}
+  pull_request:
+    paths:
+      - '.github/workflows/packages.yml'
+      - 'scripts/stage-release-assets.sh'
+      - 'packaging/**'
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   linux:
@@ -55,14 +64,14 @@ jobs:
       - name: Verify package metadata and binary
         run: |
           version="$(./scripts/version.sh)"
-          pkg="work/Feishu-Shell-Bridge-${version}-${{ matrix.arch }}.pkg"
-          dmg="dist/Feishu-Shell-Bridge-${version}-${{ matrix.arch }}.dmg"
+          pkg="work/feishu-shell-bridge-${version}-darwin-${{ matrix.arch }}-unsigned.pkg"
+          dmg="dist/feishu-shell-bridge-${version}-darwin-${{ matrix.arch }}-unsigned.dmg"
           pkgutil --check-signature "$pkg" || true
           attach_output="$(hdiutil attach "$dmg" -nobrowse)"
           mount_point="$(printf '%s\n' "$attach_output" | sed -n 's#^.*[[:blank:]]\(/Volumes/.*\)$#\1#p' | head -1)"
           test -n "$mount_point"
           trap 'hdiutil detach "$mount_point"' EXIT
-          test -f "$mount_point/Feishu-Shell-Bridge-${version}-${{ matrix.arch }}.pkg"
+          test -f "$mount_point/feishu-shell-bridge-${version}-darwin-${{ matrix.arch }}-unsigned.pkg"
           hdiutil detach "$mount_point"
           trap - EXIT
       - uses: actions/upload-artifact@v4
@@ -95,26 +104,35 @@ jobs:
         run: |
           $version = (& git describe --tags --exact-match 2>$null) -replace '^v',''
           if (-not $version) { $version = "0.0.0-dev.$($env:GITHUB_SHA.Substring(0,12))" }
-          Expand-Archive "dist\Feishu-Shell-Bridge-$version-windows-${{ matrix.arch }}-portable.zip" verify -Force
+          Expand-Archive "dist\feishu-shell-bridge-$version-windows-${{ matrix.arch }}-portable-unsigned.zip" verify -Force
           & .\verify\feishu-shell-bridge.exe --smoke
       - uses: actions/upload-artifact@v4
         with:
           name: windows-packages-${{ matrix.arch }}
-          path: dist/
+          path: |
+            dist/feishu-shell-bridge-*-windows-${{ matrix.arch }}-portable-unsigned.zip
+            dist/feishu-shell-bridge-*-windows-${{ matrix.arch }}-setup-unsigned.exe
+            dist/feishu-shell-bridge-*-windows-${{ matrix.arch }}-unsigned.msi
+          if-no-files-found: error
 
   release:
     needs: [linux, macos, windows]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-experimental.')
     runs-on: ubuntu-latest
     permissions: {contents: write}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: {path: release-artifacts}
-      - name: Checksums
-        run: find release-artifacts -type f -not -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > release-artifacts/SHA256SUMS
+      - name: Stage unique release files and checksums
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: bash scripts/stage-release-assets.sh release-artifacts publish "${RELEASE_TAG#v}"
       - uses: softprops/action-gh-release@v2
         with:
-          files: release-artifacts/**
+          files: publish/*
+          fail_on_unmatched_files: true
+          overwrite_files: false
           generate_release_notes: true
           prerelease: ${{ startsWith(github.ref_name, 'v') && contains(github.ref_name, '-') }}
           make_latest: ${{ startsWith(github.ref_name, 'v') && contains(github.ref_name, '-') && 'false' || 'legacy' }}

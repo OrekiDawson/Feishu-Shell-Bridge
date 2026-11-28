@@ -14,7 +14,9 @@ if (-not $Version) {
     $Version = "0.0.0-dev.$sha"
   }
 }
-$ext = if ($Arch -eq 'arm64') { 'arm64' } else { 'amd64' }
+if ($Arch -notin @('amd64', 'arm64')) { throw "Unsupported Windows architecture: $Arch" }
+$ext = $Arch
+$wixArch = if ($Arch -eq 'amd64') { 'x64' } else { 'arm64' }
 $buildNumber = if ($env:GITHUB_RUN_NUMBER -and $env:GITHUB_RUN_NUMBER -match '^\d+$') {
   [int]$env:GITHUB_RUN_NUMBER
 } else {
@@ -31,19 +33,26 @@ if ($Version -match '^(\d+)\.(\d+)\.(\d+)$') {
 New-Item -ItemType Directory -Force dist, work | Out-Null
 $env:CGO_ENABLED = '0'; $env:GOOS = 'windows'; $env:GOARCH = $ext
 go build -trimpath -ldflags "-s -w -X main.version=v$Version" -o dist/feishu-shell-bridge.exe .
-Compress-Archive -Path dist/feishu-shell-bridge.exe,config.example.yaml -DestinationPath "dist/Feishu-Shell-Bridge-$Version-windows-$ext-portable.zip" -Force
+if ($LASTEXITCODE -ne 0) { throw "Go build failed: $LASTEXITCODE" }
+# Verify the payload PE machine type, independent of the installer filename.
+$bytes = [IO.File]::ReadAllBytes((Join-Path (Get-Location) 'dist/feishu-shell-bridge.exe'))
+$offset = [BitConverter]::ToInt32($bytes, 0x3c)
+$machine = [BitConverter]::ToUInt16($bytes, $offset + 4)
+$expectedMachine = if ($ext -eq 'arm64') { 0xaa64 } else { 0x8664 }
+if ($machine -ne $expectedMachine) { throw "PE machine mismatch: $machine" }
+Compress-Archive -Path dist/feishu-shell-bridge.exe,config.example.yaml -DestinationPath "dist/feishu-shell-bridge-$Version-windows-$ext-portable-unsigned.zip" -Force
 $iscc = Get-Command iscc -ErrorAction SilentlyContinue
 if (-not $iscc) { throw 'Inno Setup compiler (iscc) is required to build the Windows EXE installer.' }
 $env:FSB_VERSION = $Version
 $env:FSB_ARCH = $ext
 iscc packaging/windows/feishu-shell-bridge.iss
 if ($LASTEXITCODE -ne 0) { throw "iscc failed with exit code $LASTEXITCODE" }
-$setupPath = Join-Path (Get-Location) "dist/Feishu-Shell-Bridge-Setup-$ext.exe"
+$setupPath = Join-Path (Get-Location) "dist/feishu-shell-bridge-$Version-windows-$ext-setup-unsigned.exe"
 if (-not (Test-Path -LiteralPath $setupPath -PathType Leaf)) { throw "Inno Setup did not produce $setupPath" }
 
 $wix = Get-Command wix -ErrorAction SilentlyContinue
 if (-not $wix) { throw 'WiX compiler (wix) is required to build the Windows MSI installer.' }
-$msiPath = "dist/Feishu-Shell-Bridge-$Version-windows-$ext.msi"
-wix build packaging/windows/feishu-shell-bridge.wxs -d "Version=$installerVersion" -o $msiPath
+$msiPath = "dist/feishu-shell-bridge-$Version-windows-$ext-unsigned.msi"
+wix build packaging/windows/feishu-shell-bridge.wxs -arch $wixArch -d "Version=$installerVersion" -o $msiPath
 if ($LASTEXITCODE -ne 0) { throw "wix build failed with exit code $LASTEXITCODE" }
 if (-not (Test-Path -LiteralPath $msiPath -PathType Leaf)) { throw "WiX did not produce $msiPath" }

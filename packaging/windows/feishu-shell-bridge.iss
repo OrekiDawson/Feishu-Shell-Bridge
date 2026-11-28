@@ -19,8 +19,14 @@ PrivilegesRequired=lowest
 Uninstallable=yes
 SourceDir=..\..
 OutputDir=dist
-OutputBaseFilename=Feishu-Shell-Bridge-Setup-{#MyAppArch}
+OutputBaseFilename=feishu-shell-bridge-{#MyAppVersion}-windows-{#MyAppArch}-setup-unsigned
+#if MyAppArch == "arm64"
+ArchitecturesAllowed=arm64
+ArchitecturesInstallIn64BitMode=arm64
+#else
+ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+#endif
 [Files]
 Source: "dist\feishu-shell-bridge.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "config.example.yaml"; DestDir: "{app}"; Flags: onlyifdoesntexist
