@@ -115,19 +115,44 @@ jobs:
             dist/feishu-shell-bridge-*-windows-${{ matrix.arch }}-unsigned.msi
           if-no-files-found: error
 
-  release:
+  package-check:
     needs: [linux, macos, windows]
-    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-experimental.')
     runs-on: ubuntu-latest
-    permissions: {contents: write}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: {path: release-artifacts}
       - name: Stage unique release files and checksums
+        run: bash scripts/stage-release-assets.sh release-artifacts publish "$(./scripts/version.sh)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-release-packages
+          path: publish/
+          if-no-files-found: error
+
+  release:
+    needs: [package-check]
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-experimental.')
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: verified-release-packages, path: publish}
+      - name: Refuse to replace published assets
         env:
+          GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
-        run: bash scripts/stage-release-assets.sh release-artifacts publish "${RELEASE_TAG#v}"
+        run: |
+          if response=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" 2>api-error); then
+            if [ "$(jq '.assets | length' <<<"$response")" -ne 0 ]; then
+              echo "Release already contains assets; reconcile manually without overwriting." >&2
+              exit 1
+            fi
+          elif ! grep -Fq 'HTTP 404' api-error; then
+            cat api-error >&2
+            exit 1
+          fi
+          (cd publish && sha256sum -c SHA256SUMS)
       - uses: softprops/action-gh-release@v2
         with:
           files: publish/*
