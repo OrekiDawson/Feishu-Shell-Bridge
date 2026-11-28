@@ -85,7 +85,7 @@ func runSmoke() error {
 	if e := collector.waitFor("中文"); e != nil {
 		return e
 	}
-	long := `PS1="BRIDGE_"'READY>'; printf "%s-%s\n" long start; sleep 30`
+	long := `sh -c 'trap "printf \"%s_%s>\n\" BRIDGE READY; exit 0" INT; printf "%s-%s\n" long start; sleep 30'`
 	if runtime.GOOS == "windows" {
 		long = `function prompt { 'BRIDGE_' + 'READY>' }; Write-Output ('long-' + 'start'); Start-Sleep -Seconds 30`
 	}
