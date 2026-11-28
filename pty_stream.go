@@ -15,6 +15,7 @@ func durationMS(n int) time.Duration { return time.Duration(n) * time.Millisecon
 type ptyStream struct {
 	chunks     chan []byte
 	activityCh chan struct{}
+	ready      chan struct{}
 	sendQueue  chan outputMessage
 	done       chan struct{}
 
@@ -38,13 +39,15 @@ type outputMessage struct {
 }
 
 func newPTYStream(read func([]byte) (int, error)) *ptyStream {
-	s := &ptyStream{chunks: make(chan []byte, 32), activityCh: make(chan struct{}, 1), sendQueue: make(chan outputMessage, 64), done: make(chan struct{})}
+	s := &ptyStream{chunks: make(chan []byte, 32), activityCh: make(chan struct{}, 1), ready: make(chan struct{}), sendQueue: make(chan outputMessage, 64), done: make(chan struct{})}
+	var readyOnce sync.Once
 	go func() {
 		defer close(s.chunks)
 		buf := make([]byte, 8192)
 		for {
 			n, err := read(buf)
 			if n > 0 {
+				readyOnce.Do(func() { close(s.ready) })
 				select {
 				case s.activityCh <- struct{}{}:
 				default:
@@ -69,6 +72,15 @@ func newPTYStream(read func([]byte) (int, error)) *ptyStream {
 	go s.dispatch()
 	go s.sendLoop()
 	return s
+}
+
+func (s *ptyStream) waitReady(ctx context.Context) error {
+	select {
+	case <-s.ready:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 func (s *ptyStream) sendLoop() {

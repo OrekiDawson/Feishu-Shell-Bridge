@@ -9,6 +9,7 @@ import (
 	conpty "github.com/qsocket/conpty-go"
 	"os/exec"
 	"strings"
+	"time"
 )
 
 type PTY struct {
@@ -35,7 +36,15 @@ func StartPTY(c Config) (PTY, error) {
 	if err != nil {
 		return PTY{}, err
 	}
-	return PTY{pty: p, stream: newPTYStream(p.Read), pid: findConPTYChildPID(shell), shell: shell, cwd: cwd}, nil
+	stream := newPTYStream(p.Read)
+	readyCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := stream.waitReady(readyCtx); err != nil {
+		stream.close()
+		_ = p.Close()
+		return PTY{}, fmt.Errorf("ConPTY did not produce initial output: %w", err)
+	}
+	return PTY{pty: p, stream: stream, pid: findConPTYChildPID(shell), shell: shell, cwd: cwd}, nil
 }
 func quoteWindows(s string) string { return `"` + strings.ReplaceAll(s, `"`, `\"`) + `"` }
 func (p PTY) Close() {
