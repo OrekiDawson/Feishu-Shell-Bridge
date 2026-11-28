@@ -43,11 +43,15 @@ func runSmoke() error {
 	if e := p.Write(context.Background(), long+"\n", func(string) error { return nil }, 100, 8192); e != nil {
 		return e
 	}
-	time.Sleep(100 * time.Millisecond)
+	time.Sleep(200 * time.Millisecond)
 	if e := p.Interrupt(); e != nil {
 		return e
 	}
-	if e := p.Write(context.Background(), `printf 'after-interrupt\n'`+"\n", collect("after-interrupt"), 250, 8192); e != nil && runtime.GOOS != "windows" {
+	after := `printf 'after-interrupt\n'`
+	if runtime.GOOS == "windows" {
+		after = `Write-Output 'after-interrupt'`
+	}
+	if e := p.Write(context.Background(), after+"\n", collect("after-interrupt"), 250, 8192); e != nil {
 		return e
 	}
 	fmt.Fprintf(os.Stdout, "smoke PASS shell=%s cwd=%s pty=%s\n", p.Shell(), p.CWD(), runtime.GOOS)

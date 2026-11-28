@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-VERSION=${VERSION:-0.1.0}; PKG=${TMP:-/tmp}/package-feishu-shell-bridge
+VERSION=${VERSION:-$(git describe --tags --always --dirty 2>/dev/null || printf '0.0.0-dev')}; PKG=${TMP:-/tmp}/package-feishu-shell-bridge
 mkdir -p "$PKG/usr/bin" "$PKG/usr/doc/feishu-shell-bridge-$VERSION"
 install -m755 feishu-shell-bridge "$PKG/usr/bin/"
 install -m644 README.md "$PKG/usr/doc/feishu-shell-bridge-$VERSION/"

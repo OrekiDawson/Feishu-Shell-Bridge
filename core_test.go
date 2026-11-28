@@ -13,6 +13,18 @@ func TestCleanANSI(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 }
+func TestANSIStreamCleanerHandlesSplitCSIAndOSC(t *testing.T) {
+	c := newANSIStreamCleaner()
+	if got := c.Filter("before\x1b[3"); got != "before" {
+		t.Fatalf("first chunk: %q", got)
+	}
+	if got := c.Filter("1mred\x1b]0;title"); got != "red" {
+		t.Fatalf("second chunk: %q", got)
+	}
+	if got := c.Filter("\aafter"); got != "after" {
+		t.Fatalf("third chunk: %q", got)
+	}
+}
 func TestAllowed(t *testing.T) {
 	c := Config{AllowedOpenIDs: []string{"ou_ok"}}
 	if !c.Allowed("ou_ok") || c.Allowed("ou_no") {

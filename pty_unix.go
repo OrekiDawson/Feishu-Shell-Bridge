@@ -7,13 +7,13 @@ import (
 	"github.com/creack/pty"
 	"os"
 	"os/exec"
-	"strings"
-	"time"
+	"strconv"
 )
 
 type PTY struct {
 	cmd        *exec.Cmd
 	file       *os.File
+	stream     *ptyStream
 	shell, cwd string
 }
 
@@ -33,9 +33,15 @@ func StartPTY(c Config) (PTY, error) {
 	cmd.Dir = cwd
 	cmd.Env = os.Environ()
 	f, e := pty.Start(cmd)
-	return PTY{cmd: cmd, file: f, shell: shell, cwd: cwd}, e
+	if e != nil {
+		return PTY{}, e
+	}
+	return PTY{cmd: cmd, file: f, stream: newPTYStream(f.Read), shell: shell, cwd: cwd}, nil
 }
 func (p PTY) Close() {
+	if p.stream != nil {
+		p.stream.close()
+	}
 	if p.file != nil {
 		_ = p.file.Close()
 	}
@@ -50,7 +56,14 @@ func (p PTY) PID() int {
 	return p.cmd.Process.Pid
 }
 func (p PTY) Shell() string { return p.shell }
-func (p PTY) CWD() string   { return p.cwd }
+func (p PTY) CWD() string {
+	if p.cmd != nil && p.cmd.Process != nil {
+		if cwd, err := os.Readlink("/proc/" + strconv.Itoa(p.cmd.Process.Pid) + "/cwd"); err == nil {
+			return cwd
+		}
+	}
+	return p.cwd
+}
 func (p PTY) Interrupt() error {
 	if p.cmd == nil || p.cmd.Process == nil {
 		return nil
@@ -59,39 +72,9 @@ func (p PTY) Interrupt() error {
 }
 func (p PTY) EOF() error { _, e := p.file.Write([]byte{4}); return e }
 func (p PTY) Write(ctx context.Context, input string, send func(string) error, batch, max int) error {
-	if _, e := p.file.Write([]byte(input)); e != nil {
-		return e
+	if p.stream == nil {
+		return os.ErrInvalid
 	}
-	out := make([]byte, 4096)
-	buf := ""
-	timer := time.NewTimer(time.Duration(batch) * time.Millisecond)
-	defer timer.Stop()
-	ch := make(chan []byte, 1)
-	go func() { n, _ := p.file.Read(out); ch <- append([]byte(nil), out[:n]...) }()
-	for {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case b := <-ch:
-			if len(b) > 0 {
-				buf += string(b)
-				if len(buf) >= max {
-					if e := send(buf); e != nil {
-						return e
-					}
-					buf = ""
-				}
-			}
-			timer.Reset(time.Duration(batch) * time.Millisecond)
-			go func() { n, _ := p.file.Read(out); ch <- append([]byte(nil), out[:n]...) }()
-		case <-timer.C:
-			if strings.TrimSpace(buf) != "" {
-				if e := send(cleanANSI(buf)); e != nil {
-					return e
-				}
-				buf = ""
-			}
-			return nil
-		}
-	}
+	p.stream.setMax(max)
+	return p.stream.write(ctx, p.file.Write, input, send, durationMS(batch))
 }

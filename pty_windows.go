@@ -7,14 +7,14 @@ import (
 	"errors"
 	"fmt"
 	conpty "github.com/qsocket/conpty-go"
-	"io"
 	"os/exec"
 	"strings"
-	"time"
 )
 
 type PTY struct {
 	pty        *conpty.ConPty
+	stream     *ptyStream
+	pid        int
 	shell, cwd string
 }
 
@@ -35,15 +35,18 @@ func StartPTY(c Config) (PTY, error) {
 	if err != nil {
 		return PTY{}, err
 	}
-	return PTY{pty: p, shell: shell, cwd: cwd}, nil
+	return PTY{pty: p, stream: newPTYStream(p.Read), pid: findConPTYChildPID(shell), shell: shell, cwd: cwd}, nil
 }
 func quoteWindows(s string) string { return `"` + strings.ReplaceAll(s, `"`, `\"`) + `"` }
 func (p PTY) Close() {
+	if p.stream != nil {
+		p.stream.close()
+	}
 	if p.pty != nil {
 		_ = p.pty.Close()
 	}
 }
-func (p PTY) PID() int      { return 0 }
+func (p PTY) PID() int      { return p.pid }
 func (p PTY) Shell() string { return p.shell }
 func (p PTY) CWD() string   { return p.cwd }
 func (p PTY) Interrupt() error {
@@ -61,49 +64,9 @@ func (p PTY) EOF() error {
 	return e
 }
 func (p PTY) Write(ctx context.Context, input string, send func(string) error, batch, max int) error {
-	if p.pty == nil {
+	if p.pty == nil || p.stream == nil {
 		return errors.New("ConPTY is not running")
 	}
-	if _, e := p.pty.Write([]byte(input)); e != nil {
-		return e
-	}
-	buf := ""
-	timer := time.NewTimer(time.Duration(batch) * time.Millisecond)
-	defer timer.Stop()
-	ch := make(chan []byte, 1)
-	read := func() {
-		b := make([]byte, 4096)
-		n, e := p.pty.Read(b)
-		if e == nil || e == io.EOF {
-			ch <- append([]byte(nil), b[:n]...)
-		} else {
-			ch <- nil
-		}
-	}
-	go read()
-	for {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case b := <-ch:
-			if len(b) > 0 {
-				buf += string(b)
-				if len(buf) >= max {
-					if e := send(cleanANSI(buf)); e != nil {
-						return e
-					}
-					buf = ""
-				}
-			}
-			timer.Reset(time.Duration(batch) * time.Millisecond)
-			go read()
-		case <-timer.C:
-			if strings.TrimSpace(buf) != "" {
-				if e := send(cleanANSI(buf)); e != nil {
-					return e
-				}
-			}
-			return nil
-		}
-	}
+	p.stream.setMax(max)
+	return p.stream.write(ctx, p.pty.Write, input, send, durationMS(batch))
 }
