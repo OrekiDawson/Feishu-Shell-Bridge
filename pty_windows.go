@@ -68,5 +68,9 @@ func (p PTY) Write(ctx context.Context, input string, send func(string) error, b
 		return errors.New("ConPTY is not running")
 	}
 	p.stream.setMax(max)
+	// ConPTY exposes Windows console input semantics; LF alone is not an
+	// Enter key for PowerShell's cooked input mode.
+	input = strings.ReplaceAll(input, "\r\n", "\n")
+	input = strings.ReplaceAll(input, "\n", "\r\n")
 	return p.stream.write(ctx, p.pty.Write, input, send, durationMS(batch))
 }
