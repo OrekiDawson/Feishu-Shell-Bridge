@@ -13,8 +13,9 @@ func durationMS(n int) time.Duration { return time.Duration(n) * time.Millisecon
 // ptyStream owns the only read pipeline for a terminal. Platform adapters only
 // provide the raw read/write functions; they must never start another reader.
 type ptyStream struct {
-	chunks chan []byte
-	done   chan struct{}
+	chunks     chan []byte
+	activityCh chan struct{}
+	done       chan struct{}
 
 	handlerMu sync.RWMutex
 	handler   func(string) error
@@ -28,13 +29,17 @@ type ptyStream struct {
 }
 
 func newPTYStream(read func([]byte) (int, error)) *ptyStream {
-	s := &ptyStream{chunks: make(chan []byte, 32), done: make(chan struct{})}
+	s := &ptyStream{chunks: make(chan []byte, 32), activityCh: make(chan struct{}, 1), done: make(chan struct{})}
 	go func() {
 		defer close(s.chunks)
 		buf := make([]byte, 8192)
 		for {
 			n, err := read(buf)
 			if n > 0 {
+				select {
+				case s.activityCh <- struct{}{}:
+				default:
+				}
 				part := append([]byte(nil), buf[:n]...)
 				select {
 				case s.chunks <- part:
@@ -127,6 +132,14 @@ func (s *ptyStream) close() { s.closeOnce.Do(func() { close(s.done) }) }
 
 func (s *ptyStream) write(ctx context.Context, write func([]byte) (int, error), input string, send func(string) error, batch time.Duration) error {
 	s.setHandler(send)
+	for {
+		select {
+		case <-s.activityCh:
+		default:
+			goto drained
+		}
+	}
+drained:
 	if _, err := write([]byte(input)); err != nil {
 		return err
 	}
@@ -134,15 +147,28 @@ func (s *ptyStream) write(ctx context.Context, write func([]byte) (int, error), 
 	// output from long-running/background jobs continues to be forwarded.
 	timer := time.NewTimer(batch)
 	defer timer.Stop()
+	seenOutput := false
 	for {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-timer.C:
+			if !seenOutput {
+				return nil
+			}
 			if err := s.lastError(); err != nil {
 				return err
 			}
 			return nil
+		case <-s.activityCh:
+			seenOutput = true
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+			timer.Reset(batch)
 		}
 	}
 }

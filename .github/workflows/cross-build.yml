@@ -27,7 +27,6 @@ jobs:
           path: |
             .github/go-dist-list.json
             .github/go-matrix.json
-            platforms.yaml
   cross:
     needs: generate-matrix
     strategy:

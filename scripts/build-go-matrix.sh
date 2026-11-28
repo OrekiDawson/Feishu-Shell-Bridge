@@ -43,4 +43,6 @@ jq -c '.include[]' .github/go-matrix.json | while read -r item; do
   fi
 done
 
+"$ROOT/scripts/render-platform-ledger.sh" "$OUT" "$ROOT/platforms.yaml"
+
 echo "Wrote $OUT"

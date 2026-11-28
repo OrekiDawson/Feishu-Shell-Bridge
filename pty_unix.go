@@ -65,10 +65,10 @@ func (p PTY) CWD() string {
 	return p.cwd
 }
 func (p PTY) Interrupt() error {
-	if p.cmd == nil || p.cmd.Process == nil {
+	if p.file == nil {
 		return nil
 	}
-	return p.cmd.Process.Signal(os.Interrupt)
+	return interruptForeground(p.file, p.cmd.Process.Pid)
 }
 func (p PTY) EOF() error { _, e := p.file.Write([]byte{4}); return e }
 func (p PTY) Write(ctx context.Context, input string, send func(string) error, batch, max int) error {
