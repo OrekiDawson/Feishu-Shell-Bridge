@@ -64,18 +64,7 @@ func runSmoke() error {
 	if runtime.GOOS == "darwin" && !strings.Contains(p.Shell(), "zsh") {
 		return fmt.Errorf("macOS smoke expected zsh, got %s", p.Shell())
 	}
-	// PowerShell/ConPTY can emit its first prompt asynchronously after the
-	// process is created. Give the interactive shell time to enter read mode so
-	// the first command is not lost during startup.
 	collector := newSmokeCollector()
-	time.Sleep(1 * time.Second)
-	// Send a harmless empty line after startup; this both wakes an interactive
-	// PowerShell prompt that was emitted before the first handler was installed
-	// and proves the ConPTY input path is ready before the real assertion.
-	if e := p.Write(context.Background(), "\n", collector.send, 500, 8192); e != nil {
-		return e
-	}
-	time.Sleep(250 * time.Millisecond)
 	cmd := `echo 'bridge-utf8-中文'`
 	if runtime.GOOS == "windows" {
 		cmd = `Write-Output 'bridge-utf8-中文'`
@@ -87,18 +76,19 @@ func runSmoke() error {
 		return e
 	}
 	time.Sleep(500 * time.Millisecond)
-	long := `sleep 30`
+	long := `printf 'long-start\n'; sleep 30`
 	if runtime.GOOS == "windows" {
-		long = `Start-Sleep -Seconds 30`
+		long = `Write-Output 'long-start'; Start-Sleep -Seconds 30`
 	}
 	if e := p.Write(context.Background(), long+"\n", collector.send, 100, 8192); e != nil {
 		return e
 	}
-	time.Sleep(1 * time.Second)
+	if e := collector.waitFor("long-start"); e != nil {
+		return e
+	}
 	if e := p.Interrupt(); e != nil {
 		return e
 	}
-	time.Sleep(1 * time.Second)
 	// A shell may terminate with the interrupted foreground process on some
 	// POSIX job-control implementations. Verify Ctrl+C itself, then verify that
 	// a fresh terminal can still execute commands rather than masking a dead

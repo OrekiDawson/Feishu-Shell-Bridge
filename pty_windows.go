@@ -27,12 +27,18 @@ func StartPTY(c Config) (PTY, error) {
 	if shell == "" {
 		var err error
 		shell, err = exec.LookPath("pwsh")
-		if err != nil { return PTY{}, errors.New("PowerShell 7 (pwsh) is required on Windows; set shell explicitly to override") }
+		if err != nil {
+			return PTY{}, errors.New("PowerShell 7 (pwsh) is required on Windows; set shell explicitly to override")
+		}
 	}
 	cwd := c.WorkingDir
-	if cwd == "" { cwd = "." }
+	if cwd == "" {
+		cwd = "."
+	}
 	terminal, err := gopty.New()
-	if err != nil { return PTY{}, fmt.Errorf("create ConPTY: %w", err) }
+	if err != nil {
+		return PTY{}, fmt.Errorf("create ConPTY: %w", err)
+	}
 	args := []string{shell}
 	base := strings.TrimSuffix(strings.ToLower(filepath.Base(shell)), ".exe")
 	if strings.HasSuffix(base, "pwsh") || strings.HasSuffix(base, "powershell") {
@@ -46,23 +52,43 @@ func StartPTY(c Config) (PTY, error) {
 		return PTY{}, fmt.Errorf("start ConPTY shell: %w", err)
 	}
 	stream := newPTYStream(terminal.Read)
-	readyCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if err := stream.waitReady(readyCtx); err != nil {
-		stream.close(); _ = terminal.Close()
-		return PTY{}, fmt.Errorf("ConPTY did not produce initial output: %w", err)
-	}
 	return PTY{terminal: terminal, cmd: cmd, stream: stream, shell: shell, cwd: cwd}, nil
 }
 
-func (p PTY) Close() { if p.stream != nil { p.stream.close() }; if p.terminal != nil { _ = p.terminal.Close() } }
-func (p PTY) PID() int { if p.cmd == nil || p.cmd.Process == nil { return 0 }; return p.cmd.Process.Pid }
+func (p PTY) Close() {
+	if p.stream != nil {
+		p.stream.close()
+	}
+	if p.terminal != nil {
+		_ = p.terminal.Close()
+	}
+}
+func (p PTY) PID() int {
+	if p.cmd == nil || p.cmd.Process == nil {
+		return 0
+	}
+	return p.cmd.Process.Pid
+}
 func (p PTY) Shell() string { return p.shell }
-func (p PTY) CWD() string { return p.cwd }
-func (p PTY) Interrupt() error { if p.terminal == nil { return nil }; _, err := p.terminal.Write([]byte{3}); return err }
-func (p PTY) EOF() error { if p.terminal == nil { return nil }; _, err := p.terminal.Write([]byte{4}); return err }
+func (p PTY) CWD() string   { return p.cwd }
+func (p PTY) Interrupt() error {
+	if p.terminal == nil {
+		return nil
+	}
+	_, err := p.terminal.Write([]byte{3})
+	return err
+}
+func (p PTY) EOF() error {
+	if p.terminal == nil {
+		return nil
+	}
+	_, err := p.terminal.Write([]byte{4})
+	return err
+}
 func (p PTY) Write(ctx context.Context, input string, send func(string) error, batch, max int) error {
-	if p.terminal == nil || p.stream == nil { return errors.New("ConPTY is not running") }
+	if p.terminal == nil || p.stream == nil {
+		return errors.New("ConPTY is not running")
+	}
 	p.stream.setMax(max)
 	input = strings.ReplaceAll(input, "\r\n", "\n")
 	input = strings.ReplaceAll(input, "\n", "\r\n")
