@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -33,7 +34,7 @@ func StartPTY(c Config) (PTY, error) {
 	terminal, err := gopty.New()
 	if err != nil { return PTY{}, fmt.Errorf("create ConPTY: %w", err) }
 	args := []string{shell}
-	base := strings.ToLower(strings.TrimSuffix(shell, ".exe"))
+	base := strings.TrimSuffix(strings.ToLower(filepath.Base(shell)), ".exe")
 	if strings.HasSuffix(base, "pwsh") || strings.HasSuffix(base, "powershell") {
 		args = append(args, "-NoLogo", "-NoProfile", "-WorkingDirectory", cwd)
 	}
