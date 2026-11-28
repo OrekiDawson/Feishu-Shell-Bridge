@@ -63,7 +63,10 @@ func (p PTY) Close() {
 	}
 	if p.cmd != nil && p.cmd.Process != nil {
 		_ = p.cmd.Process.Kill()
-		_, _ = p.cmd.Process.Wait()
+		// ConPTY shutdown has already detached the child. Release the Windows
+		// process handle instead of calling Wait after the pseudo console is
+		// closed; go-pty's x64 runner can otherwise hit STATUS_HEAP_CORRUPTION.
+		_ = p.cmd.Process.Release()
 	}
 }
 func (p PTY) PID() int {
