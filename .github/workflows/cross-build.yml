@@ -6,17 +6,33 @@ on:
   workflow_dispatch:
 
 jobs:
+  generate-matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version: '1.27.x'}
+      - id: matrix
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y jq
+          ./scripts/generate-platform-matrix.sh
+          echo "matrix=$(cat .github/go-matrix.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generated-go-platform-matrix
+          path: |
+            .github/go-dist-list.json
+            .github/go-matrix.json
+            platforms.yaml
   cross:
+    needs: generate-matrix
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - {os: linux, arch: amd64}
-          - {os: linux, arch: arm64}
-          - {os: windows, arch: amd64}
-          - {os: windows, arch: arm64}
-          - {os: darwin, arch: amd64}
-          - {os: darwin, arch: arm64}
+      matrix: ${{ fromJSON(needs.generate-matrix.outputs.matrix) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,9 +41,9 @@ jobs:
       - name: Cross compile ${{ matrix.os }}/${{ matrix.arch }}
         shell: bash
         run: |
-          ext=""; if [ "${{ matrix.os }}" = windows ]; then ext=.exe; fi
+          ext=""; if [ "${{ matrix.goos }}" = windows ]; then ext=.exe; fi
           mkdir -p dist
-          CGO_ENABLED=0 GOOS=${{ matrix.os }} GOARCH=${{ matrix.arch }} go build -trimpath -ldflags='-s -w -X main.version=v0.1.0' -o "dist/feishu-shell-bridge-${{ matrix.os }}-${{ matrix.arch }}${ext}" .
-          sha256sum "dist/feishu-shell-bridge-${{ matrix.os }}-${{ matrix.arch }}${ext}" >> dist/SHA256SUMS
+          CGO_ENABLED=0 GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} go build -trimpath -ldflags='-s -w -X main.version=v0.1.0' -o "dist/feishu-shell-bridge-${{ matrix.goos }}-${{ matrix.goarch }}${ext}" .
+          sha256sum "dist/feishu-shell-bridge-${{ matrix.goos }}-${{ matrix.goarch }}${ext}" >> dist/SHA256SUMS
       - uses: actions/upload-artifact@v4
-        with: {name: cross-${{ matrix.os }}-${{ matrix.arch }}, path: dist/}
+        with: {name: cross-${{ matrix.goos }}-${{ matrix.goarch }}, path: dist/}

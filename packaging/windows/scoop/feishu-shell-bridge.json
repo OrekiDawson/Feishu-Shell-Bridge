@@ -1,0 +1,19 @@
+{
+  "version": "0.1.0",
+  "description": "Private Feishu WebSocket bridge to a Windows shell",
+  "homepage": "https://github.com/OrekiDawson/Feishu-Shell-Bridge",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v0.1.0/feishu-shell-bridge-windows-amd64.exe",
+      "hash": "REPLACE_WITH_RELEASE_SHA256"
+    },
+    "arm64": {
+      "url": "https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v0.1.0/feishu-shell-bridge-windows-arm64.exe",
+      "hash": "REPLACE_WITH_RELEASE_SHA256"
+    }
+  },
+  "bin": "feishu-shell-bridge.exe",
+  "checkver": "github",
+  "autoupdate": { "architecture": { "64bit": { "url": "https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v$version/feishu-shell-bridge-windows-amd64.exe" }, "arm64": { "url": "https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v$version/feishu-shell-bridge-windows-arm64.exe" } } }
+}
