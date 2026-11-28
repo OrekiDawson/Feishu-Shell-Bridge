@@ -10,7 +10,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"time"
 
 	gopty "github.com/aymanbagabas/go-pty"
 )
