@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 
+	qrcode "github.com/skip2/go-qrcode"
 	"golang.org/x/term"
 	"gopkg.in/yaml.v3"
 )
@@ -24,8 +25,12 @@ func runSetup() error {
 		}
 		path = filepath.Join(base, "feishu-shell-bridge", "config.yaml")
 	}
+	const consoleURL = "https://open.feishu.cn/app"
+	if err := printQR(consoleURL); err != nil {
+		return fmt.Errorf("生成登录二维码: %w", err)
+	}
 	if err := openDeveloperConsole(); err != nil {
-		fmt.Fprintln(os.Stderr, "无法自动打开浏览器，请手动访问 https://open.feishu.cn/app")
+		fmt.Fprintln(os.Stderr, "无法自动打开浏览器，请手动访问 "+consoleURL)
 	}
 	in := bufio.NewReader(os.Stdin)
 	read := func(label string) (string, error) {
@@ -86,6 +91,15 @@ func runSetup() error {
 		return err
 	}
 	fmt.Printf("配置已写入 %s（权限 600）\n", path)
+	return nil
+}
+
+func printQR(url string) error {
+	q, err := qrcode.New(url, qrcode.Medium)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("\n请用飞书扫一扫登录开发者后台：\n%s\n链接：%s\n\n扫码完成后回到此终端继续。\n", q.ToString(false), url)
 	return nil
 }
 

@@ -4,7 +4,7 @@
 
 ## Fedora/Linux 快速开始
 
-1. 运行 `feishu-shell-bridge setup`。程序会打开飞书开发者后台供扫码登录；创建/选择应用后，将 App ID、App Secret 和授权用户 open_id 输入终端。Secret 不回显，只写入权限为 600 的配置文件。
+1. 运行 `feishu-shell-bridge setup`。终端会显示二维码和链接，并打开飞书开发者后台供扫码登录；创建/选择应用后，将 App ID、App Secret 和授权用户 open_id 输入终端。Secret 不回显，只写入权限为 600 的配置文件。飞书官方不提供通过二维码直接创建企业自建应用和读取 App Secret 的公开 API，因此创建应用/复制 Secret 仍需在开发者后台完成。
 2. 在飞书开发者后台为该应用开启机器人和 `im.message.receive_v1` 事件，事件接收方式选择 WebSocket 长连接，并授予发送/接收消息权限。
 3. 也可以手动复制配置：`cp config.example.yaml config.yaml`，填写 `app_id`、`app_secret` 和至少一个授权用户的 `open_id`，并执行 `chmod 600 config.yaml`。
 4. 运行：`FEISHU_SHELL_CONFIG=$PWD/config.yaml ./feishu-shell-bridge`。
