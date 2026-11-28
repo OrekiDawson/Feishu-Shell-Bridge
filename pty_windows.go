@@ -8,6 +8,7 @@ import (
 	"fmt"
 	conpty "github.com/qsocket/conpty-go"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -32,7 +33,12 @@ func StartPTY(c Config) (PTY, error) {
 	if cwd == "" {
 		cwd = "."
 	}
-	p, err := conpty.Start(fmt.Sprintf(`%s -NoLogo -NoProfile -NoExit -WorkingDirectory %s`, quoteWindows(shell), quoteWindows(cwd)), conpty.ConPtyDimensions(120, 40))
+	commandLine := quoteWindows(shell)
+	base := strings.ToLower(filepath.Base(shell))
+	if base == "pwsh.exe" || base == "powershell.exe" {
+		commandLine = fmt.Sprintf(`%s -NoLogo -NoProfile -NoExit -WorkingDirectory %s`, commandLine, quoteWindows(cwd))
+	}
+	p, err := conpty.Start(commandLine, conpty.ConPtyDimensions(120, 40))
 	if err != nil {
 		return PTY{}, err
 	}
