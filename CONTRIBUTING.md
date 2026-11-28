@@ -1,6 +1,6 @@
 # 开发与贡献指南
 
-本文面向希望构建、修改或移植 Feishu Shell Bridge 的开发者。普通用户请阅读 [项目首页](README.md) 和 [安装指南](INSTALL.zh-CN.md)。
+本文面向希望构建、修改或移植 Feishu Shell Bridge 的开发者。普通用户请阅读 [项目首页](README.md)中的安装与配置说明。
 
 ## 1. 开始开发
 
