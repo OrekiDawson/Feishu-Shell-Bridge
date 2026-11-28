@@ -61,7 +61,13 @@ func runSmoke() error {
 	if e != nil {
 		return e
 	}
-	defer p.Close()
+	first := p
+	firstClosed := false
+	defer func() {
+		if !firstClosed {
+			first.Close()
+		}
+	}()
 	if runtime.GOOS == "windows" && !strings.Contains(strings.ToLower(p.Shell()), "pwsh") {
 		return fmt.Errorf("Windows smoke expected pwsh, got %s", p.Shell())
 	}
@@ -99,6 +105,7 @@ func runSmoke() error {
 	// POSIX job-control implementations. After the explicit acknowledgement,
 	// verify that a fresh terminal can still execute commands.
 	p.Close()
+	firstClosed = true
 	p, e = StartPTY(Config{})
 	if e != nil {
 		return e
