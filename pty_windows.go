@@ -44,7 +44,7 @@ func StartPTY(c Config) (PTY, error) {
 		_ = p.Close()
 		return PTY{}, fmt.Errorf("ConPTY did not produce initial output: %w", err)
 	}
-	return PTY{pty: p, stream: stream, pid: findConPTYChildPID(shell), shell: shell, cwd: cwd}, nil
+	return PTY{pty: p, stream: stream, pid: p.PID(), shell: shell, cwd: cwd}, nil
 }
 func quoteWindows(s string) string { return `"` + strings.ReplaceAll(s, `"`, `\"`) + `"` }
 func (p PTY) Close() {
