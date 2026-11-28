@@ -1,4 +1,4 @@
-feishu-shell-bridge
+/feishu-shell-bridge
 config.yaml
 *.log
 .env

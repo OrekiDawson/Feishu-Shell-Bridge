@@ -1,0 +1,8 @@
+app_id: ""
+credentials_file: "credentials"
+domain: feishu
+allowed_open_ids: []
+shell: /bin/ash
+working_dir: /root
+output_batch_ms: 160
+max_message_bytes: 2200
