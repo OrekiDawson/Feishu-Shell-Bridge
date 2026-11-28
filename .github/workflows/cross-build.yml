@@ -41,9 +41,15 @@ jobs:
         shell: bash
         run: |
           ext=""; if [ "${{ matrix.goos }}" = windows ]; then ext=.exe; fi
+          variant="${{ matrix.goarm || matrix.gomips || matrix.gomips64 || '' }}"
+          suffix=""; if [ -n "$variant" ]; then suffix="-$variant"; fi
           mkdir -p dist
           VERSION="$(./scripts/version.sh)"
-          CGO_ENABLED=0 GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o "dist/feishu-shell-bridge-${{ matrix.goos }}-${{ matrix.goarch }}${ext}" .
-          sha256sum "dist/feishu-shell-bridge-${{ matrix.goos }}-${{ matrix.goarch }}${ext}" >> dist/SHA256SUMS
+          export CGO_ENABLED=0 GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }}
+          if [ -n "${{ matrix.goarm || '' }}" ]; then export GOARM=${{ matrix.goarm }}; fi
+          if [ -n "${{ matrix.gomips || '' }}" ]; then export GOMIPS=${{ matrix.gomips }}; fi
+          if [ -n "${{ matrix.gomips64 || '' }}" ]; then export GOMIPS64=${{ matrix.gomips64 }}; fi
+          go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o "dist/feishu-shell-bridge-${{ matrix.goos }}-${{ matrix.goarch }}${suffix}${ext}" .
+          sha256sum "dist/feishu-shell-bridge-${{ matrix.goos }}-${{ matrix.goarch }}${suffix}${ext}" >> dist/SHA256SUMS
       - uses: actions/upload-artifact@v4
-        with: {name: cross-${{ matrix.goos }}-${{ matrix.goarch }}, path: dist/}
+        with: {name: cross-${{ matrix.goos }}-${{ matrix.goarch }}-${{ matrix.goarm || matrix.gomips || matrix.gomips64 || 'default' }}, path: dist/}

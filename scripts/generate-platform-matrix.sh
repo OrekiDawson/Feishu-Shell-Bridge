@@ -15,6 +15,9 @@ printf '%s\n' "$dist_json" > .github/go-dist-list.json
 printf '%s\n' "$dist_json" | jq -c '{include: ([.[]
   | select(.CgoSupported == true)
   | select(.GOOS != "ios")
+  | select(.GOARCH != "386" and .GOARCH != "arm" and .GOARCH != "mips" and .GOARCH != "mipsle")
+  | select(.GOOS != "android" or .GOARCH == "arm64")
+  | select(.GOOS != "openbsd" or .GOARCH != "riscv64")
   | {goos:.GOOS, goarch:.GOARCH, cgo_supported:.CgoSupported, first_class:.FirstClass}
   | . as $item
   | if $item.goarch == "arm" then

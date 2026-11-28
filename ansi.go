@@ -62,6 +62,17 @@ func (c *ansiStreamCleaner) Filter(s string) string {
 			c.pending = c.pending[end:]
 			continue
 		}
+		if c.pending[1] >= 0x20 && c.pending[1] <= 0x2f {
+			i := 2
+			for i < len(c.pending) && c.pending[i] >= 0x20 && c.pending[i] <= 0x2f {
+				i++
+			}
+			if i >= len(c.pending) {
+				break
+			}
+			c.pending = c.pending[i+1:]
+			continue
+		}
 		if len(c.pending) < 3 {
 			break
 		}

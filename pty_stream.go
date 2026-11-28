@@ -15,21 +15,30 @@ func durationMS(n int) time.Duration { return time.Duration(n) * time.Millisecon
 type ptyStream struct {
 	chunks     chan []byte
 	activityCh chan struct{}
+	sendQueue  chan outputMessage
 	done       chan struct{}
 
 	handlerMu sync.RWMutex
 	handler   func(string) error
 
-	errMu sync.Mutex
-	err   error
-	maxMu sync.RWMutex
-	max   int
+	errMu      sync.Mutex
+	err        error
+	maxMu      sync.RWMutex
+	max        int
+	overflowMu sync.Mutex
+	overflow   []outputMessage
 
 	closeOnce sync.Once
 }
 
+type outputMessage struct {
+	handler func(string) error
+	text    string
+	max     int
+}
+
 func newPTYStream(read func([]byte) (int, error)) *ptyStream {
-	s := &ptyStream{chunks: make(chan []byte, 32), activityCh: make(chan struct{}, 1), done: make(chan struct{})}
+	s := &ptyStream{chunks: make(chan []byte, 32), activityCh: make(chan struct{}, 1), sendQueue: make(chan outputMessage, 64), done: make(chan struct{})}
 	go func() {
 		defer close(s.chunks)
 		buf := make([]byte, 8192)
@@ -58,7 +67,31 @@ func newPTYStream(read func([]byte) (int, error)) *ptyStream {
 		}
 	}()
 	go s.dispatch()
+	go s.sendLoop()
 	return s
+}
+
+func (s *ptyStream) sendLoop() {
+	for {
+		var msg outputMessage
+		select {
+		case msg = <-s.sendQueue:
+		case <-s.done:
+			return
+		}
+		if err := sendChunks(msg.handler, msg.text, msg.max); err != nil {
+			s.setError(err)
+		}
+		s.overflowMu.Lock()
+		overflow := s.overflow
+		s.overflow = nil
+		s.overflowMu.Unlock()
+		for _, extra := range overflow {
+			if err := sendChunks(extra.handler, extra.text, extra.max); err != nil {
+				s.setError(err)
+			}
+		}
+	}
 }
 
 func (s *ptyStream) dispatch() {
@@ -85,10 +118,13 @@ func (s *ptyStream) dispatch() {
 			if max <= 0 {
 				max = 2800
 			}
-			if err := sendChunks(h, text, max); err != nil {
-				s.errMu.Lock()
-				s.err = err
-				s.errMu.Unlock()
+			msg := outputMessage{handler: h, text: text, max: max}
+			select {
+			case s.sendQueue <- msg:
+			default:
+				s.overflowMu.Lock()
+				s.overflow = append(s.overflow, msg)
+				s.overflowMu.Unlock()
 			}
 		}
 	}
@@ -114,6 +150,7 @@ func (s *ptyStream) dispatch() {
 					}
 				}
 				timer.Reset(120 * time.Millisecond)
+				timerC = timer.C
 			}
 		case <-timerC:
 			flush()
@@ -182,8 +219,12 @@ func (s *ptyStream) setMax(max int) {
 func (s *ptyStream) lastError() error {
 	s.errMu.Lock()
 	defer s.errMu.Unlock()
-	return s.err
+	err := s.err
+	s.err = nil
+	return err
 }
+
+func (s *ptyStream) setError(err error) { s.errMu.Lock(); s.err = err; s.errMu.Unlock() }
 
 func sendChunks(send func(string) error, text string, max int) error {
 	for _, part := range chunk(text, max) {
