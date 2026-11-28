@@ -1,0 +1,28 @@
+name: harmonyos-experimental
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  harmonyos-pc:
+    # GitHub-hosted runners do not provide a supported HarmonyOS PC runtime.
+    # This job is intentionally non-blocking and must not claim native support.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record missing native toolchain without creating a fake binary
+        run: |
+          set +e
+          packaging/experimental/harmonyos/build.sh
+          rc=$?
+          test "$rc" -eq 2
+          grep -q 'TOOLCHAIN_MISSING' dist/experimental/harmonyos/*.status
+      - name: Upload HarmonyOS experimental status
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harmonyos-pc-experimental-status
+          path: dist/experimental/harmonyos/

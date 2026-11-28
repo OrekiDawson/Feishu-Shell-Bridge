@@ -17,8 +17,14 @@ import (
 var version = "dev"
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "--smoke" {
+		if err := runSmoke(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "setup" {
-		if err := runSetup(); err != nil {
+		if err := runSetup(os.Args[2:]); err != nil {
 			log.Fatal(err)
 		}
 		return
@@ -61,7 +67,11 @@ func main() {
 		log.Printf("command open_id=%s text=%q", id, text)
 		return sess.Handle(ctx, text, func(s string) error { return SendText(ctx, cfg, id, s) })
 	})
-	client := ws.NewClient(cfg.AppID, cfg.AppSecret, ws.WithEventHandler(d))
+	wsOptions := []ws.ClientOption{ws.WithEventHandler(d)}
+	if cfg.Domain == "lark" {
+		wsOptions = append(wsOptions, ws.WithDomain(openBase(cfg.Domain)))
+	}
+	client := ws.NewClient(cfg.AppID, cfg.AppSecret, wsOptions...)
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	for ctx.Err() == nil {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"gopkg.in/yaml.v3"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -12,6 +13,9 @@ import (
 type Config struct {
 	AppID             string        `yaml:"app_id"`
 	AppSecret         string        `yaml:"app_secret"`
+	CredentialsFile   string        `yaml:"credentials_file"`
+	Domain            string        `yaml:"domain"`
+	OwnerOpenID       string        `yaml:"owner_open_id"`
 	VerificationToken string        `yaml:"verification_token"`
 	EncryptKey        string        `yaml:"encrypt_key"`
 	AllowedOpenIDs    []string      `yaml:"allowed_open_ids"`
@@ -32,6 +36,17 @@ func LoadConfig(path string) (Config, error) {
 	}
 	if e = yaml.Unmarshal(b, &c); e != nil {
 		return c, e
+	}
+	if c.AppSecret == "" && c.CredentialsFile != "" {
+		secretPath := c.CredentialsFile
+		if !filepath.IsAbs(secretPath) {
+			secretPath = filepath.Join(filepath.Dir(path), secretPath)
+		}
+		secret, err := os.ReadFile(secretPath)
+		if err != nil {
+			return c, fmt.Errorf("read credentials: %w", err)
+		}
+		c.AppSecret = strings.TrimSpace(string(secret))
 	}
 	if c.AppID == "" || c.AppSecret == "" || len(c.AllowedOpenIDs) == 0 {
 		return c, errors.New("app_id, app_secret and allowed_open_ids are required")

@@ -1,0 +1,18 @@
+version: 2
+project_name: feishu-shell-bridge
+builds:
+  - id: bridge
+    main: .
+    binary: feishu-shell-bridge
+    env: [CGO_ENABLED=0]
+    goos: [linux, windows, darwin]
+    goarch: [amd64, arm64]
+archives:
+  - formats: [tar.gz]
+    name_template: '{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}'
+checksum:
+  name_template: SHA256SUMS
+snapshot:
+  version_template: '{{ incpatch .Tag }}-next'
+release:
+  prerelease: auto

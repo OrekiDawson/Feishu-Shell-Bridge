@@ -1,0 +1,13 @@
+pkgname=feishu-shell-bridge
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Independent Feishu to local Shell bridge'
+arch=('x86_64' 'aarch64')
+license=('MIT')
+source=("feishu-shell-bridge-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+package() {
+  install -Dm755 feishu-shell-bridge "$pkgdir/usr/bin/feishu-shell-bridge"
+  install -Dm644 packaging/systemd/feishu-shell-bridge-package.service "$pkgdir/usr/lib/systemd/user/feishu-shell-bridge.service"
+  install -Dm644 config.example.yaml "$pkgdir/usr/share/doc/feishu-shell-bridge/config.example.yaml"
+}

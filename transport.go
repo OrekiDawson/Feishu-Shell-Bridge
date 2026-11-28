@@ -8,7 +8,7 @@ import (
 )
 
 func SendText(ctx context.Context, c Config, openID, text string) error {
-	client := lark.NewClient(c.AppID, c.AppSecret)
+	client := lark.NewClient(c.AppID, c.AppSecret, lark.WithOpenBaseUrl(openBase(c.Domain)))
 	for _, part := range chunk(text, c.MaxMessageBytes) {
 		content, _ := json.Marshal(map[string]string{"text": part})
 		_, err := client.Im.Message.Create(ctx, larkim.NewCreateMessageReqBuilder().ReceiveIdType("open_id").Body(

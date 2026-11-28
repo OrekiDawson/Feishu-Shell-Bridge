@@ -1,0 +1,6 @@
+#!/data/data/com.termux/files/usr/bin/sh
+set -eu
+mkdir -p "${PREFIX}/var/service/feishu-shell-bridge"
+echo "Run: feishu-shell-bridge setup"
+echo "Then enable the user service with: sv-enable feishu-shell-bridge"
+echo "Android background execution remains subject to battery and process limits."

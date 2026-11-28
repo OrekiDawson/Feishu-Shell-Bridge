@@ -1,0 +1,8 @@
+feishu-shell-bridge
+config.yaml
+*.log
+.env
+dist/
+work/
+outputs/
+AppDir/

@@ -1,0 +1,89 @@
+name: native-platforms
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows-x64:
+    name: Windows x64 native
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version: '1.27.x'}
+      - name: Build all packages
+        run: go build ./...
+      - name: Test
+        run: go test ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Native ConPTY smoke
+        shell: pwsh
+        run: |
+          go build -trimpath -o feishu-shell-bridge.exe .
+          .\feishu-shell-bridge.exe --smoke 2>&1 | Tee-Object smoke-windows-x64.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: native-windows-x64, path: "feishu-shell-bridge.exe\nsmoke-windows-x64.log"}
+
+  windows-arm64:
+    name: Windows ARM64 native
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version: '1.27.x'}
+      - name: Build all packages
+        run: go build ./...
+      - name: Test
+        run: go test ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Native ConPTY smoke
+        shell: pwsh
+        run: |
+          go build -trimpath -o feishu-shell-bridge.exe .
+          .\feishu-shell-bridge.exe --smoke 2>&1 | Tee-Object smoke-windows-arm64.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: native-windows-arm64, path: "feishu-shell-bridge.exe\nsmoke-windows-arm64.log"}
+
+  macos-intel:
+    name: macOS Intel native
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version: '1.27.x'}
+      - run: go build ./...
+      - run: go test ./...
+      - run: go vet ./...
+      - name: Native macOS PTY smoke
+        run: |
+          go build -trimpath -o feishu-shell-bridge .
+          ./feishu-shell-bridge --smoke 2>&1 | tee smoke-macos-intel.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: native-macos-intel, path: "feishu-shell-bridge\nsmoke-macos-intel.log"}
+
+  macos-arm64:
+    name: macOS Apple Silicon native
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version: '1.27.x'}
+      - run: go build ./...
+      - run: go test ./...
+      - run: go vet ./...
+      - name: Native macOS PTY smoke
+        run: |
+          go build -trimpath -o feishu-shell-bridge .
+          ./feishu-shell-bridge --smoke 2>&1 | tee smoke-macos-arm64.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: native-macos-arm64, path: "feishu-shell-bridge\nsmoke-macos-arm64.log"}

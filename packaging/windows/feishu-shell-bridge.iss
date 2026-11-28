@@ -1,0 +1,20 @@
+#define MyAppName "Feishu Shell Bridge"
+#define MyAppVersion "0.1.0"
+#define MyAppPublisher "Feishu Shell Bridge contributors"
+#define MyAppExeName "feishu-shell-bridge.exe"
+[Setup]
+AppId={{E9D0DF36-7B66-4C7F-9C91-5E8B8D664B7D}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+DefaultDirName={localappdata}\FeishuShellBridge
+PrivilegesRequired=lowest
+Uninstallable=yes
+OutputBaseFilename=Feishu-Shell-Bridge-Setup
+ArchitecturesInstallIn64BitMode=x64compatible
+[Files]
+Source: "dist\feishu-shell-bridge.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "config.example.yaml"; DestDir: "{app}"; Flags: onlyifdoesntexist
+[Icons]
+Name: "{userprograms}\Feishu Shell Bridge"; Filename: "{app}\{#MyAppExeName}"; Parameters: "setup"
+[Run]
+Filename: "{app}\{#MyAppExeName}"; Parameters: "setup"; Flags: postinstall nowait skipifsilent

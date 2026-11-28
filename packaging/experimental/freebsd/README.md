@@ -1,0 +1,1 @@
+FreeBSD native pkg generation requires a native FreeBSD builder and `pkg-create`; this directory intentionally provides no renamed tarball. Use the experimental TAR.GZ or build a native pkg from a FreeBSD package definition on FreeBSD.

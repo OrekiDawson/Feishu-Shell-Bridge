@@ -1,5 +1,9 @@
 app_id: "cli_xxx"
+# setup writes the secret separately to this file; manual configuration may use app_secret directly.
+credentials_file: ""
+domain: "feishu" # feishu or lark
 app_secret: ""
+owner_open_id: ""
 allowed_open_ids:
   - "ou_xxx"
 shell: "" # empty = $SHELL, Windows prefers pwsh

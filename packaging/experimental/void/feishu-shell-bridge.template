@@ -1,0 +1,11 @@
+# Template only: build with xbps-src on a native Void builder.
+pkgname=feishu-shell-bridge
+version=0.1.0
+revision=1
+build_style=fetch
+short_desc="Experimental Feishu Shell Bridge"
+homepage="https://github.com/oreki/feishu-shell-bridge"
+license="MIT"
+distfiles="https://github.com/oreki/feishu-shell-bridge/archive/v${version}.tar.gz"
+checksum=SKIP
+do_install() { vbin feishu-shell-bridge; vdoc README.md; }

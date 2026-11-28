@@ -1,0 +1,14 @@
+[Unit]
+Description=Feishu Shell Bridge (user service)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/feishu-shell-bridge
+Environment=FEISHU_SHELL_CONFIG=%h/.config/feishu-shell-bridge/config.yaml
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target

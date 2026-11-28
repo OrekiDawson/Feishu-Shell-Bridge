@@ -1,0 +1,25 @@
+name: feishu-shell-bridge
+arch: ${GOARCH}
+platform: linux
+version: ${VERSION}
+section: net
+priority: optional
+maintainer: Feishu Shell Bridge contributors
+description: Independent Feishu to local Shell bridge
+license: MIT
+contents:
+  - src: ./feishu-shell-bridge
+    dst: /usr/bin/feishu-shell-bridge
+    file_info:
+      mode: 0755
+  - src: ./packaging/systemd/feishu-shell-bridge-package.service
+    dst: /usr/lib/systemd/user/feishu-shell-bridge.service
+    file_info:
+      mode: 0644
+  - src: ./config.example.yaml
+    dst: /usr/share/doc/feishu-shell-bridge/config.example.yaml
+    file_info:
+      mode: 0644
+scripts:
+  postinstall: ./packaging/linux/postinstall.sh
+  preremove: ./packaging/linux/preremove.sh
