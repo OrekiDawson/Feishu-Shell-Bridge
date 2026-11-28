@@ -4,6 +4,9 @@
 #endif
 #ifndef MyAppArch
 #define MyAppArch GetEnv("FSB_ARCH")
+#if MyAppArch == ""
+#define MyAppArch "amd64"
+#endif
 #endif
 #define MyAppPublisher "Feishu Shell Bridge contributors"
 #define MyAppExeName "feishu-shell-bridge.exe"
