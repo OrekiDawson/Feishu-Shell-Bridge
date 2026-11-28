@@ -40,9 +40,11 @@ func StartPTY(c Config) (PTY, error) {
 	}
 	args := []string{shell}
 	base := strings.TrimSuffix(strings.ToLower(filepath.Base(shell)), ".exe")
-	if strings.HasSuffix(base, "pwsh") || strings.HasSuffix(base, "powershell") {
-		// cmd.Dir supplies the initial directory for both PowerShell 7 and
-		// Windows PowerShell 5.1; -WorkingDirectory is not supported by 5.1.
+	if strings.HasSuffix(base, "pwsh") {
+		args = append(args, "-NoLogo", "-NoProfile", "-WorkingDirectory", cwd)
+	} else if strings.HasSuffix(base, "powershell") {
+		// Windows PowerShell 5.1 does not support -WorkingDirectory. The
+		// go-pty Cmd.Dir path is passed to CreateProcess as its current dir.
 		args = append(args, "-NoLogo", "-NoProfile")
 	}
 	cmd := terminal.Command(shell, args[1:]...)
