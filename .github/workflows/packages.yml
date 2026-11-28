@@ -24,14 +24,17 @@ jobs:
           if [ "${{ matrix.arch }}" = amd64 ]; then url=https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage; else url=https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-aarch64.AppImage; fi
           curl -L "$url" -o appimagetool && chmod +x appimagetool && sudo mv appimagetool /usr/local/bin/appimagetool
       - name: Build Linux packages
-        env: {GOARCH: ${{ matrix.arch }}, PATH: /home/runner/go/bin:/usr/local/bin:/usr/bin:/bin }
-        run: packaging/linux/build-packages.sh
+        env:
+          GOARCH: ${{ matrix.arch }}
+        run: PATH="/home/runner/go/bin:/usr/local/bin:$PATH" packaging/linux/build-packages.sh
       - name: AppImage launch test
         if: matrix.arch == 'amd64'
         run: |
           app=$(find dist/packages -name '*.AppImage' | head -1); chmod +x "$app"; timeout 30 "$app" --smoke
       - uses: actions/upload-artifact@v4
-        with: {name: linux-packages-${{ matrix.arch }}, path: dist/packages/}
+        with:
+          name: linux-packages-${{ matrix.arch }}
+          path: dist/packages/
 
   macos:
     strategy:
@@ -46,7 +49,8 @@ jobs:
       - uses: actions/setup-go@v5
         with: {go-version: '1.27.x'}
       - name: Build PKG and DMG (unsigned test artifact)
-        env: {ARCH: ${{ matrix.arch }} }
+        env:
+          ARCH: ${{ matrix.arch }}
         run: packaging/macos/build-package.sh
       - name: Verify package metadata and binary
         run: |
@@ -54,11 +58,17 @@ jobs:
           pkg="work/Feishu-Shell-Bridge-${version}-${{ matrix.arch }}.pkg"
           dmg="dist/Feishu-Shell-Bridge-${version}-${{ matrix.arch }}.dmg"
           pkgutil --check-signature "$pkg" || true
-          hdiutil attach "$dmg" -nobrowse
-          test -f "/Volumes/Feishu Shell Bridge ${version}/Feishu-Shell-Bridge-${version}-${{ matrix.arch }}.pkg"
-          hdiutil detach "/Volumes/Feishu Shell Bridge ${version}"
+          attach_output="$(hdiutil attach "$dmg" -nobrowse)"
+          mount_point="$(printf '%s\n' "$attach_output" | sed -n 's#^.*[[:blank:]]\(/Volumes/.*\)$#\1#p' | head -1)"
+          test -n "$mount_point"
+          trap 'hdiutil detach "$mount_point"' EXIT
+          test -f "$mount_point/Feishu-Shell-Bridge-${version}-${{ matrix.arch }}.pkg"
+          hdiutil detach "$mount_point"
+          trap - EXIT
       - uses: actions/upload-artifact@v4
-        with: {name: macos-package-${{ matrix.arch }}, path: "dist/*.dmg"}
+        with:
+          name: macos-package-${{ matrix.arch }}
+          path: "dist/*.dmg"
 
   windows:
     strategy:
@@ -79,7 +89,7 @@ jobs:
           dotnet tool install --global wix
       - name: Build Windows installers
         shell: pwsh
-        run: .\packaging\windows\build-packages.ps1 -Version 0.1.0 -Arch ${{ matrix.arch }}
+        run: .\packaging\windows\build-packages.ps1 -Arch ${{ matrix.arch }}
       - name: Verify portable package
         shell: pwsh
         run: |
@@ -88,7 +98,9 @@ jobs:
           Expand-Archive "dist\Feishu-Shell-Bridge-$version-windows-${{ matrix.arch }}-portable.zip" verify -Force
           & .\verify\feishu-shell-bridge.exe --smoke
       - uses: actions/upload-artifact@v4
-        with: {name: windows-packages-${{ matrix.arch }}, path: dist/}
+        with:
+          name: windows-packages-${{ matrix.arch }}
+          path: dist/
 
   release:
     needs: [linux, macos, windows]

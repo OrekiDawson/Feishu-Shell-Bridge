@@ -1,5 +1,7 @@
 #define MyAppName "Feishu Shell Bridge"
-#define MyAppVersion "0.1.0"
+#ifndef MyAppVersion
+#define MyAppVersion GetEnv("FSB_VERSION")
+#endif
 #define MyAppPublisher "Feishu Shell Bridge contributors"
 #define MyAppExeName "feishu-shell-bridge.exe"
 [Setup]
@@ -9,6 +11,8 @@ AppVersion={#MyAppVersion}
 DefaultDirName={localappdata}\FeishuShellBridge
 PrivilegesRequired=lowest
 Uninstallable=yes
+SourceDir=..\..
+OutputDir=dist
 OutputBaseFilename=Feishu-Shell-Bridge-Setup
 ArchitecturesInstallIn64BitMode=x64compatible
 [Files]

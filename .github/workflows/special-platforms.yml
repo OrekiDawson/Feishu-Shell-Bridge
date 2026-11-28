@@ -22,11 +22,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate package definition
-        env: {TARGET_PATH: ${{ matrix.path }}}
+        env:
+          TARGET_PATH: ${{ matrix.path }}
         run: |
           test -d "$TARGET_PATH"
-          find "$TARGET_PATH" -type f -print0 | xargs -0 -n1 bash -n || true
-          grep -R "REPLACE_WITH\|PACKAGE_DEFINITION\|model-specific" "$TARGET_PATH" || true
+          while IFS= read -r -d '' file; do
+            if head -n 1 -- "$file" | grep -Eq '^#![[:space:]]*(/usr/bin/env[[:space:]]+|[^[:space:]]*/)?(sh|bash)([[:space:]]|$)'; then
+              bash -n "$file"
+            fi
+          done < <(find "$TARGET_PATH" -type f -print0)
+          if grep -R "REPLACE_WITH\|PACKAGE_DEFINITION\|model-specific" "$TARGET_PATH"; then
+            echo "definition contains an explicit template/untested marker"
+          fi
       - name: Upload definition evidence
         uses: actions/upload-artifact@v4
         with:

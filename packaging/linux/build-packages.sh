@@ -3,6 +3,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$ROOT"
 : "${VERSION:=$($ROOT/scripts/version.sh)}"
 : "${GOARCH:=amd64}"
+export VERSION GOARCH
 mkdir -p dist/packages
 CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o feishu-shell-bridge .
 for format in deb rpm apk; do nfpm package --config packaging/nfpm.yaml --packager "$format" --target "dist/packages/feishu-shell-bridge_${VERSION}_${GOARCH}.${format}"; done
