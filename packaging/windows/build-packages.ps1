@@ -1,5 +1,12 @@
 param([string]$Version = '', [string]$Arch = 'amd64')
 $ErrorActionPreference = 'Stop'
+# Match scripts/version.sh precedence; CI also passes its resolved version explicitly.
+if (-not $Version -and $env:VERSION) {
+  $Version = $env:VERSION
+}
+if (-not $Version -and $env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME) {
+  $Version = $env:GITHUB_REF_NAME
+}
 if (-not $Version) {
   $git = Get-Command git -ErrorAction SilentlyContinue
   if ($git) {
@@ -14,6 +21,7 @@ if (-not $Version) {
     $Version = "0.0.0-dev.$sha"
   }
 }
+$Version = $Version -creplace '^v',''
 if ($Arch -notin @('amd64', 'arm64')) { throw "Unsupported Windows architecture: $Arch" }
 $ext = $Arch
 $wixArch = if ($Arch -eq 'amd64') { 'x64' } else { 'arm64' }
