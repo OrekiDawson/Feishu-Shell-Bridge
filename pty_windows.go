@@ -31,7 +31,7 @@ func StartPTY(c Config) (PTY, error) {
 	if cwd == "" {
 		cwd = "."
 	}
-	p, err := conpty.Start(fmt.Sprintf(`%s -NoLogo -NoProfile -WorkingDirectory %s`, quoteWindows(shell), quoteWindows(cwd)), conpty.ConPtyDimensions(120, 40))
+	p, err := conpty.Start(fmt.Sprintf(`%s -NoLogo -NoProfile -NoExit -WorkingDirectory %s`, quoteWindows(shell), quoteWindows(cwd)), conpty.ConPtyDimensions(120, 40))
 	if err != nil {
 		return PTY{}, err
 	}
