@@ -34,7 +34,7 @@ if [[ -z "${OHOS_SDK_NATIVE:-}" || ! -d "${OHOS_SDK_NATIVE}" ]]; then
 fi
 
 binary="$OUT/feishu-shell-bridge-harmonyos-arm64-experimental"
-CGO_ENABLED=0 "$ohos_go" build -trimpath -ldflags="-s -w -X main.version=v${VERSION}" -o "$binary" .
+CGO_ENABLED=0 "$ohos_go" build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o "$binary" .
 
 if command -v file >/dev/null 2>&1; then file "$binary" | tee "$OUT/elf-inspection.txt"; fi
 if command -v readelf >/dev/null 2>&1; then

@@ -23,7 +23,7 @@ EOF
 fi
 binary="$OUT/feishu-shell-bridge-termux-${GOARCH:-arm64}-experimental"
 CGO_ENABLED=0 GOOS="${GOOS:-android}" GOARCH="${GOARCH:-arm64}" go build -trimpath \
-  -ldflags="-s -w -X main.version=v${VERSION}" -o "$binary" .
+  -ldflags="-s -w -X main.version=${VERSION}" -o "$binary" .
 file "$binary" > "$OUT/elf-inspection.txt" 2>&1 || true
 tarball="$OUT/$(basename "$binary").tar.gz"
 tar -czf "$tarball" -C "$OUT" "$(basename "$binary")"

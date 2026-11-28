@@ -6,15 +6,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	conpty "github.com/qsocket/conpty-go"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
+
+	gopty "github.com/aymanbagabas/go-pty"
 )
 
 type PTY struct {
-	pty        *conpty.ConPty
+	terminal   gopty.Pty
+	cmd        *gopty.Cmd
 	stream     *ptyStream
-	pid        int
 	shell, cwd string
 }
 
@@ -31,42 +34,73 @@ func StartPTY(c Config) (PTY, error) {
 	if cwd == "" {
 		cwd = "."
 	}
-	p, err := conpty.Start(fmt.Sprintf(`%s -NoLogo -NoProfile -WorkingDirectory %s`, quoteWindows(shell), quoteWindows(cwd)), conpty.ConPtyDimensions(120, 40))
+	terminal, err := gopty.New()
 	if err != nil {
-		return PTY{}, err
+		return PTY{}, fmt.Errorf("create ConPTY: %w", err)
 	}
-	return PTY{pty: p, stream: newPTYStream(p.Read), pid: findConPTYChildPID(shell), shell: shell, cwd: cwd}, nil
+	args := []string{shell}
+	base := strings.TrimSuffix(strings.ToLower(filepath.Base(shell)), ".exe")
+	if strings.HasSuffix(base, "pwsh") {
+		args = append(args, "-NoLogo", "-NoProfile", "-WorkingDirectory", cwd)
+	} else if strings.HasSuffix(base, "powershell") {
+		// Windows PowerShell 5.1 does not support -WorkingDirectory. The
+		// go-pty Cmd.Dir path is passed to CreateProcess as its current dir.
+		args = append(args, "-NoLogo", "-NoProfile")
+	}
+	cmd := terminal.Command(shell, args[1:]...)
+	cmd.Dir = cwd
+	cmd.Env = os.Environ()
+	if err := cmd.Start(); err != nil {
+		_ = terminal.Close()
+		return PTY{}, fmt.Errorf("start ConPTY shell: %w", err)
+	}
+	stream := newPTYStream(terminal.Read)
+	return PTY{terminal: terminal, cmd: cmd, stream: stream, shell: shell, cwd: cwd}, nil
 }
-func quoteWindows(s string) string { return `"` + strings.ReplaceAll(s, `"`, `\"`) + `"` }
+
 func (p PTY) Close() {
 	if p.stream != nil {
 		p.stream.close()
 	}
-	if p.pty != nil {
-		_ = p.pty.Close()
+	if p.terminal != nil {
+		_ = p.terminal.Close()
+	}
+	if p.cmd != nil && p.cmd.Process != nil {
+		_ = p.cmd.Process.Kill()
+		// ConPTY shutdown has already detached the child. Release the Windows
+		// process handle instead of calling Wait after the pseudo console is
+		// closed; go-pty's x64 runner can otherwise hit STATUS_HEAP_CORRUPTION.
+		_ = p.cmd.Process.Release()
 	}
 }
-func (p PTY) PID() int      { return p.pid }
+func (p PTY) PID() int {
+	if p.cmd == nil || p.cmd.Process == nil {
+		return 0
+	}
+	return p.cmd.Process.Pid
+}
 func (p PTY) Shell() string { return p.shell }
 func (p PTY) CWD() string   { return p.cwd }
 func (p PTY) Interrupt() error {
-	if p.pty == nil {
+	if p.terminal == nil {
 		return nil
 	}
-	_, e := p.pty.Write([]byte{3})
-	return e
+	_, err := p.terminal.Write([]byte{3})
+	return err
 }
 func (p PTY) EOF() error {
-	if p.pty == nil {
+	if p.terminal == nil {
 		return nil
 	}
-	_, e := p.pty.Write([]byte{4})
-	return e
+	_, err := p.terminal.Write([]byte{4})
+	return err
 }
 func (p PTY) Write(ctx context.Context, input string, send func(string) error, batch, max int) error {
-	if p.pty == nil || p.stream == nil {
+	if p.terminal == nil || p.stream == nil {
 		return errors.New("ConPTY is not running")
 	}
 	p.stream.setMax(max)
-	return p.stream.write(ctx, p.pty.Write, input, send, durationMS(batch))
+	input = strings.ReplaceAll(input, "\r\n", "\n")
+	input = strings.ReplaceAll(input, "\n", "\r\n")
+	return p.stream.write(ctx, p.terminal.Write, input, send, durationMS(batch))
 }
