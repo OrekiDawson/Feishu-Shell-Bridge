@@ -7,10 +7,10 @@ License: MIT
 ShortDescription: Private Feishu WebSocket bridge to a local shell
 Installers:
 - Architecture: x64
-  InstallerUrl: https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v0.1.0/feishu-shell-bridge-windows-amd64.exe
-  InstallerSha256: REPLACE_WITH_RELEASE_SHA256
+  InstallerUrl: https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v0.1.0/Feishu-Shell-Bridge-Setup-amd64.exe
+  InstallerSha256: d10c990f15a3ab6414daf18e5d86f0f37788d5cf2675dd650eaf4108d9b3f9c3
 - Architecture: arm64
-  InstallerUrl: https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v0.1.0/feishu-shell-bridge-windows-arm64.exe
-  InstallerSha256: REPLACE_WITH_RELEASE_SHA256
+  InstallerUrl: https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v0.1.0/Feishu-Shell-Bridge-Setup-arm64.exe
+  InstallerSha256: bb44ccc047926c6f8bd359f3cc111f6b3e3fbe04131c53456acf7f05d673b9b7
 ManifestType: singleton
 ManifestVersion: 1.6.0

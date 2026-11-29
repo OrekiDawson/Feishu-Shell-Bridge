@@ -12,3 +12,11 @@ toolchain or a real device, status remains `RUNTIME_UNTESTED`.
 The service examples use `termux-services` and the optional `Termux:Boot`
 hook. Android battery management may stop background processes; the tool does
 not request root or disable Android security controls.
+
+## Explicit experimental installation
+
+There is no verified stable Termux artifact. The installer requires an explicit
+version, for example `VERSION=0.1.0-experimental.1 bash install.sh`.
+This archive is EXPERIMENTAL / UNTESTED / UNSIGNED. SHA-256 verification does
+not establish a signature or device compatibility. The installer supports both
+versioned and historical archive names and requires the matching checksum.
