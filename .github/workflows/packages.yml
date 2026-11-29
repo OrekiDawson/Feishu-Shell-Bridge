@@ -99,7 +99,11 @@ jobs:
       - name: Resolve package version
         id: package-version
         shell: bash
-        run: echo "value=$(./scripts/version.sh)" >> "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          version="$(bash ./scripts/version.sh)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "Invalid or empty package version" >&2; exit 1; }
+          printf 'value=%s\n' "$version" >> "$GITHUB_OUTPUT"
       - name: Build Windows installers
         shell: pwsh
         env:
@@ -111,6 +115,7 @@ jobs:
           PACKAGE_VERSION: ${{ steps.package-version.outputs.value }}
         run: |
           $version = $env:PACKAGE_VERSION
+          if ([string]::IsNullOrWhiteSpace($version)) { throw "Missing package version" }
           Expand-Archive "dist\feishu-shell-bridge-$version-windows-${{ matrix.arch }}-portable-unsigned.zip" verify -Force
           & .\verify\feishu-shell-bridge.exe --smoke
       - uses: actions/upload-artifact@v4
