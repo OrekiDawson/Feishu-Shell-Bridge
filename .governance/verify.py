@@ -18,7 +18,8 @@ if 实际摘要 != 预期摘要:
 主标题 = next(非空行, '')
 元数据行 = next(非空行, '')
 首节标题 = next(非空行, '')
-if not re.fullmatch(r'# [^\s].*', 主标题) or not re.fullmatch(r'## [^\s].*', 首节标题):
+if (not re.fullmatch(r' {0,3}#[ \t]+\S.*', 主标题)
+        or not re.fullmatch(r' {0,3}##[ \t]+\S.*', 首节标题)):
     raise SystemExit('FAIL: 快照须在主标题与正文之间仅包含一行版本元数据')
 版本声明 = re.fullmatch(r'版本：[ \t]*([^。\s]+)(?:。.*)?[ \t]*', 元数据行)
 if 版本声明 is None or 版本声明.group(1) != 版本锁.get('version'):
