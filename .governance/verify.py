@@ -13,8 +13,17 @@ if not isinstance(预期摘要, str) or not re.fullmatch(r'[0-9a-f]{64}', 预期
 实际摘要 = hashlib.sha256(快照).hexdigest()
 if 实际摘要 != 预期摘要:
     raise SystemExit(f'FAIL: 快照哈希不匹配（预期 {预期摘要}，实际 {实际摘要}）')
-首段 = 快照.decode('utf-8').splitlines()[:3]
-版本声明 = re.fullmatch(r'版本：([^。\s]+)。只读执行摘录，项目特有约束继续有效。', 首段[2]) if len(首段) == 3 else None
+标题格式 = re.compile(r'^ {0,3}#{1,6}(?:[ \t]|$)')
+快照行 = iter(快照.decode('utf-8').lstrip().splitlines())
+首行 = next(快照行, '')
+声明行 = []
+if 标题格式.match(首行):
+    for 行 in 快照行:
+        if 标题格式.match(行):
+            break
+        if 行.lstrip().startswith('版本：'):
+            声明行.append(行.lstrip())
+版本声明 = re.match(r'版本：[ \t]*([^。\s]+)(?=[。\s]|$)', 声明行[0]) if len(声明行) == 1 else None
 if 版本声明 is None or 版本声明.group(1) != 版本锁.get('version'):
     raise SystemExit('FAIL: 快照声明的版本与版本锁不一致')
 print(f'PASS: 快照 {版本声明.group(1)} 完整性校验通过，实际哈希 {实际摘要}')
