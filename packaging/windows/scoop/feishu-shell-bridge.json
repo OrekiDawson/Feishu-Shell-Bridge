@@ -5,15 +5,27 @@
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v0.1.0/feishu-shell-bridge-windows-amd64.exe",
-      "hash": "REPLACE_WITH_RELEASE_SHA256"
+      "url": "https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v0.1.0/Feishu-Shell-Bridge-0.1.0-windows-amd64-portable.zip",
+      "hash": "69e89b7ee581eae1ab09b43fa1190c5a5b09a632099080517f00007f54577476"
     },
     "arm64": {
-      "url": "https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v0.1.0/feishu-shell-bridge-windows-arm64.exe",
-      "hash": "REPLACE_WITH_RELEASE_SHA256"
+      "url": "https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v0.1.0/Feishu-Shell-Bridge-0.1.0-windows-arm64-portable.zip",
+      "hash": "6b4a64b68e750c236534eb4eb527926f53b47ae0bbf7ef5bcd1045e535db769d"
     }
   },
   "bin": "feishu-shell-bridge.exe",
   "checkver": "github",
-  "autoupdate": { "architecture": { "64bit": { "url": "https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v$version/feishu-shell-bridge-windows-amd64.exe" }, "arm64": { "url": "https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v$version/feishu-shell-bridge-windows-arm64.exe" } } }
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v$version/feishu-shell-bridge-$version-windows-amd64-portable-unsigned.zip"
+      },
+      "arm64": {
+        "url": "https://github.com/OrekiDawson/Feishu-Shell-Bridge/releases/download/v$version/feishu-shell-bridge-$version-windows-arm64-portable-unsigned.zip"
+      }
+    },
+    "hash": {
+      "url": "$baseurl/SHA256SUMS"
+    }
+  }
 }
